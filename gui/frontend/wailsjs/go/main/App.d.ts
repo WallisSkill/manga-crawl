@@ -8,17 +8,29 @@ export function Chapters():Promise<Array<main.ChapterDTO>>;
 
 export function ChooseFolder(arg1:string):Promise<string>;
 
+export function ChooseLibraryFolder(arg1:string):Promise<string>;
+
 export function Clear():Promise<void>;
 
 export function ClearLog():Promise<void>;
 
 export function DismissBrowserAlert():Promise<void>;
 
+export function Library():Promise<main.LibraryDTO>;
+
+export function LibraryClose():Promise<void>;
+
+export function LibraryPages(arg1:string):Promise<Array<string>>;
+
+export function LibraryText(arg1:string):Promise<Array<main.LibraryTextDTO>>;
+
 export function Load(arg1:string):Promise<void>;
 
 export function Log():Promise<Array<main.LogDTO>>;
 
 export function OpenFolder():Promise<void>;
+
+export function OpenSeriesFolder(arg1:string):Promise<void>;
 
 export function Options():Promise<main.OptionsDTO>;
 

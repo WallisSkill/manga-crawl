@@ -13,6 +13,11 @@
     "label": "Omet els fitxers existents",
     "hint": "Els fitxers que ja són a la carpeta no es tornen a descarregar. Si vols tornar a descarregar un fitxer malmès, esborra'l primer."
   },
+  "seriesFolder": {
+    "label": "Carpeta per sèrie",
+    "hint": "Desa cada sèrie a la seva pròpia carpeta, amb el seu nom, que és el que llegeix la biblioteca.",
+    "target": "Els fitxers van a {{folder}}"
+  },
   "format": {
     "label": "Format",
     "cbz": "CBZ",

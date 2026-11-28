@@ -76,7 +76,7 @@ export function OptionsPanel({ state, onOptions, onChooseFolder, onError }: Prop
             </span>
             <button
               type="button"
-              className="btn small"
+              className="btn small desktop-only"
               disabled={locked}
               onClick={() => onChooseFolder().catch((e) => onError(errorMessage(e, t)))}
             >
@@ -92,6 +92,19 @@ export function OptionsPanel({ state, onOptions, onChooseFolder, onError }: Prop
           disabled={locked}
           onChange={(skipExisting) => set({ skipExisting })}
         />
+
+        <Switch
+          label={t('options.seriesFolder.label')}
+          description={t('options.seriesFolder.hint')}
+          checked={o.seriesFolder}
+          disabled={locked}
+          onChange={(seriesFolder) => set({ seriesFolder })}
+        />
+        {state.loaded && (
+          <p className="save-dir" title={state.saveDir}>
+            {t('options.seriesFolder.target', { folder: state.saveDir })}
+          </p>
+        )}
 
         <Segmented<Options['format']>
           label={t('options.format.label')}

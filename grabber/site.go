@@ -30,6 +30,9 @@ type Settings struct {
 	// SkipExisting skips a chapter, volume or bundle whose file is already in
 	// the output directory, before its pages are fetched
 	SkipExisting bool
+	// SeriesFolder saves the files in a folder named after the series, inside
+	// the output directory, so each series keeps its chapters together
+	SeriesFolder bool
 	// MaxConcurrency determines max download concurrency
 	MaxConcurrency MaxConcurrency
 	// Language is the preferred language for downloading chapters
@@ -228,6 +231,8 @@ func (g *Grabber) IdentifySite() (Site, []error) {
 		NewProjectsuki(g),
 		NewHeavenManga(g),
 		NewLelScans(g),
+		NewMeTruyenChu(g),
+		NewVietNamThuQuan(g),
 		NewPornhwareader(g),
 		// Platforms recognised by their markup, ahead of PlainHTML so its loose
 		// selectors can't claim a clone. They share one fetch of the page

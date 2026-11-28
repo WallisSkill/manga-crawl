@@ -1,0 +1,73 @@
+name: iOS app
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios
+  cancel-in-progress: true
+
+jobs:
+  ipa:
+    runs-on: macos-15
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.26"
+          check-latest: true
+          cache-dependency-path: "**/go.sum"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Build the frontend
+        working-directory: gui/frontend
+        run: |
+          npm install -g "$(node -p "require('./package.json').packageManager")"
+          pnpm install --frozen-lockfile
+          pnpm build
+
+      - name: Build the backend
+        working-directory: gui
+        run: |
+          set -e
+          sdk=$(xcrun --sdk iphoneos --show-sdk-path)
+          flags="-isysroot $sdk -arch arm64 -miphoneos-version-min=15.0"
+          CGO_ENABLED=1 GOOS=ios GOARCH=arm64 CC="$(xcrun --sdk iphoneos --find clang)" CGO_CFLAGS="$flags" CGO_LDFLAGS="$flags" \
+            go build -buildmode=c-archive -trimpath -tags mobile,nodynamic \
+            -ldflags "-s -w -X main.Version=1.0.${{ github.run_number }}" -o ../mobile/ios/lib/libwismanga.a .
+          ls -la ../mobile/ios/lib
+
+      - name: Build the app
+        working-directory: mobile/ios
+        run: |
+          set -eo pipefail
+          brew list xcodegen >/dev/null 2>&1 || brew install xcodegen
+          xcodegen generate
+          xcodebuild -project WiSManga.xcodeproj -scheme WiSManga -configuration Release -sdk iphoneos \
+            -derivedDataPath build MARKETING_VERSION=1.0.${{ github.run_number }} CURRENT_PROJECT_VERSION=${{ github.run_number }} \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build | tee "$RUNNER_TEMP/build.log" | grep -E "error|warning: |BUILD" || true
+          grep -q "BUILD SUCCEEDED" "$RUNNER_TEMP/build.log"
+
+      - name: Pack the unsigned IPA
+        run: |
+          set -e
+          mkdir -p out Payload
+          cp -R mobile/ios/build/Build/Products/Release-iphoneos/WiSManga.app Payload/
+          /usr/libexec/PlistBuddy -c 'Print' Payload/WiSManga.app/Info.plist
+          zip -qry out/WiSManga.ipa Payload
+          ls -la out
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: WiSManga-ios
+          path: out/WiSManga.ipa

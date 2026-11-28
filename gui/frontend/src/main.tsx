@@ -1,3 +1,5 @@
+import { playIntro } from './intro';
+import { installRemote, isRemote } from './remote';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { createWailsApi, type Api } from './api';
@@ -14,6 +16,10 @@ import './styles.css';
 const canMock = import.meta.env.DEV || import.meta.env.VITE_MOCK === '1';
 
 async function chooseApi(): Promise<Api> {
+  if (isRemote()) {
+    installRemote();
+    return createWailsApi();
+  }
   const params = new URLSearchParams(window.location.search);
   if (canMock && (window.go === undefined || params.has('mock'))) {
     const { createMockApi, mockSetupFrom } = await import('./mock');
@@ -33,6 +39,7 @@ function render(api: Api): void {
 // If the mock fails to load (or the Wails bindings throw), fall back to the
 // real backend rather than leaving the window blank; if that throws too, show
 // the error instead.
+playIntro();
 chooseApi()
   .catch((err: unknown) => {
     console.error('could not set up the API, falling back to the Go backend:', err);

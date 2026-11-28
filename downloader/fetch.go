@@ -40,6 +40,12 @@ type ProgressCallback func(page, progress int, err error)
 // FetchChapter downloads all the pages of a chapter. Cancelling ctx cuts
 // short the waits between retries; requests already under way still finish.
 func FetchChapter(ctx context.Context, site grabber.Site, chapter *grabber.Chapter, onprogress ProgressCallback) ([]*File, error) {
+	// a novel's chapter came whole with its fetch
+	if chapter.Text != "" {
+		onprogress(1, 0, nil)
+		return []*File{{Data: []byte(chapter.Text), Page: 1}}, nil
+	}
+
 	var pace func()
 	if p, ok := site.(grabber.PagePacer); ok {
 		pace = p.WaitPage

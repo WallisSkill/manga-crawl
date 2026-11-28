@@ -63,7 +63,7 @@ export function UpdateDialog({ latest, current, onUpdate, onReleaseNotes, onClos
         <h2 id="update-dialog-title">
           <AlertIcon size={18} /> {t('update.title')}
         </h2>
-        <p id="update-dialog-text">{t('update.body', { brand: 'Manga Downloader', latest, current })}</p>
+        <p id="update-dialog-text">{t('update.body', { brand: 'WiSManga', latest, current })}</p>
         {error !== '' && (
           <p className="update-error" role="alert">
             {error}

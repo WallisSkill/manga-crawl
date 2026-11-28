@@ -9,7 +9,7 @@
   "updateWaitDownload": "espera que acabi la descàrrega, o cancel·la-la, abans d'actualitzar",
   "updateDownload": "no s'ha pogut descarregar l'actualització: {{reason}}",
   "updateMeanwhile": "s'ha iniciat una descàrrega mentrestant: acaba-la o cancel·la-la i actualitza de nou",
-  "updateRestart": "Actualitzat a {{version}}, però no s'ha pogut reiniciar; obre Manga Downloader un altre cop",
+  "updateRestart": "Actualitzat a {{version}}, però no s'ha pogut reiniciar; obre WiSManga un altre cop",
   "updateInstaller": "no s'ha pogut iniciar l'instal·lador: {{reason}}",
   "notReady": "la finestra encara no és a punt",
   "siteUnknown": "lloc no reconegut",

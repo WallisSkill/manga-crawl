@@ -26,6 +26,18 @@ import (
 // This list is used by both Test() (to identify sites on series pages) and
 // resolveSeriesURL() (to test chapter URLs and find working series pages).
 var plainHTMLSelectors = []SiteSelector{
+	// truyenqq.com.vn (Vietnamese): the series page lists every chapter in
+	// #chapter-list .reading-list (its ?page=N AJAX pager only re-renders the
+	// same list). The reader puts every page in .reading-content, lazy ones
+	// in data-src behind a placeholder src; the breadcrumb links back. Every
+	// chapter opens with a blank grey filler, the one <img> whose src is
+	// placeholder.jpg (the real pages show loading.svg), which is left out.
+	{
+		Title:      `h1[itemprop="name"]`,
+		Rows:       "#chapter-list .reading-list .item .item-name a",
+		Image:      `.reading-content .inner img.lazy:not([src$="placeholder.jpg"])`,
+		SeriesLink: `ul.breadcrumb li:nth-child(2) a`,
+	},
 	// lelscanfr.com (French): the series page lists its chapters in
 	// #chapters-list, split over ?page=N (One Piece: six pages). The reader
 	// renders every page in #chapter-container, lazy ones in data-src.

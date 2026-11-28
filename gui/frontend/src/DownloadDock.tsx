@@ -106,10 +106,10 @@ export function DownloadDock({ state, error, chapters, selected, onStart, onCanc
   const o = state.options;
   return (
     <div className="dock">
-      <p className="dock-dest" title={o.outputDir}>
+      <p className="dock-dest" title={state.saveDir}>
         <T
           k="download.where"
-          values={{ what: destination(o, t), dir: o.outputDir || '…' }}
+          values={{ what: destination(o, t), dir: state.saveDir || '…' }}
           components={{
             dir: (children) => (
               <span className="mono">

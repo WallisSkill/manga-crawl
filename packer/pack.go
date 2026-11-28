@@ -43,9 +43,12 @@ func PackSingle(outputdir string, s grabber.Site, chapter *DownloadedChapter, pr
 			Labels:           map[string]string{epubSingleFolder: chapterLabel(chapter.Chapter)},
 		}
 	}
+	f := chapterFile(title, s.GetFilenameTemplate(), chapter.Chapter)
+	if info.Text = textChapters([]*DownloadedChapter{chapter}); info.Text != nil {
+		return pack(outputdir, format, f.template, releaseName(chapter.Chapter), f.parts, nil, info, progress)
+	}
 	always, whenSmaller := pageFormats(format, s.GetConvertImages(), s.GetCompress())
 	files := namePages(chapter.Files, always, whenSmaller, s.GetJPEGQuality(), format)
-	f := chapterFile(title, s.GetFilenameTemplate(), chapter.Chapter)
 	return pack(outputdir, format, f.template, releaseName(chapter.Chapter), f.parts, files, info, progress)
 }
 
@@ -55,11 +58,17 @@ func PackSingle(outputdir string, s grabber.Site, chapter *DownloadedChapter, pr
 func PackBundle(outputdir string, s grabber.Site, chapters []*DownloadedChapter, rng string, progress func(page, progress int)) (string, error) {
 	title, _ := s.FetchTitle()
 	format := s.GetFormat()
-	files, labels := chapterFolders(chapters, format, s)
+	texts := textChapters(chapters)
+	var files []File
+	var labels map[string]string
+	if texts == nil {
+		files, labels = chapterFolders(chapters, format, s)
+	}
 	var info EPUBInfo
 	if format == FormatEPUB {
 		info = EPUBInfo{Series: title, Identity: "bundle " + memberKeys(chapters), ReadingDirection: s.GetReadingDirection(), Labels: labels}
 	}
+	info.Text = texts
 	f := bundleFile(title, s.GetFilenameTemplate(), rng, chaptersOf(chapters))
 	return pack(outputdir, format, f.template, "the bundle", f.parts, files, info, progress)
 }
@@ -70,7 +79,12 @@ func PackBundle(outputdir string, s grabber.Site, chapters []*DownloadedChapter,
 func PackVolume(outputdir string, s grabber.Site, volume int, rng string, chapters []*DownloadedChapter, progress func(page, progress int)) (string, error) {
 	title, _ := s.FetchTitle()
 	format := s.GetFormat()
-	files, labels := chapterFolders(chapters, format, s)
+	texts := textChapters(chapters)
+	var files []File
+	var labels map[string]string
+	if texts == nil {
+		files, labels = chapterFolders(chapters, format, s)
+	}
 	var info EPUBInfo
 	if format == FormatEPUB {
 		info = EPUBInfo{
@@ -81,6 +95,7 @@ func PackVolume(outputdir string, s grabber.Site, volume int, rng string, chapte
 			Labels:           labels,
 		}
 	}
+	info.Text = texts
 	f := volumeFile(title, s.GetFilenameTemplate(), volume, rng, chaptersOf(chapters))
 	return pack(outputdir, format, f.template, "volume "+strconv.Itoa(volume), f.parts, files, info, progress)
 }
@@ -90,7 +105,12 @@ func PackVolume(outputdir string, s grabber.Site, volume int, rng string, chapte
 func PackParts(outputdir string, s grabber.Site, chapters []*DownloadedChapter, progress func(page, progress int)) (string, error) {
 	title, _ := s.FetchTitle()
 	format := s.GetFormat()
-	files, labels := chapterFolders(chapters, format, s)
+	texts := textChapters(chapters)
+	var files []File
+	var labels map[string]string
+	if texts == nil {
+		files, labels = chapterFolders(chapters, format, s)
+	}
 	number := formatChapterNumber(chapters[0].GetNumber())
 	var info EPUBInfo
 	if format == FormatEPUB {
@@ -102,6 +122,7 @@ func PackParts(outputdir string, s grabber.Site, chapters []*DownloadedChapter, 
 			Labels:           labels,
 		}
 	}
+	info.Text = texts
 	f := partsFile(title, s.GetFilenameTemplate(), chaptersOf(chapters))
 	return pack(outputdir, format, f.template, "chapter "+number, f.parts, files, info, progress)
 }
@@ -209,6 +230,8 @@ func outputName(format, filename string) string {
 		return filename
 	case FormatEPUB:
 		return filename + ".epub"
+	case FormatTXT:
+		return filename + ".txt"
 	case FormatCBR:
 		return filename + ".cbr"
 	default:
@@ -433,7 +456,12 @@ func pack(outputdir, format, template, label string, parts FilenameTemplateParts
 		}
 
 		name := outputName(format, filename)
-		if format == FormatRaw {
+		if info.Text != nil && format == FormatTXT {
+			err = SaveTXT(filepath.Join(outputdir, name), info.Text, progress)
+		} else if info.Text != nil {
+			info.Title = filename
+			err = ArchiveTextEPUB(filepath.Join(outputdir, name), info, info.Text, progress)
+		} else if format == FormatRaw {
 			err = SaveRaw(filepath.Join(outputdir, name), files, progress)
 		} else if format == FormatEPUB {
 			info.Title = filename

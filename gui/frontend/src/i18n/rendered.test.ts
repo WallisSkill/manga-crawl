@@ -8,6 +8,7 @@ import { BrowserAlert } from '../BrowserAlert';
 import { ChapterPanel } from '../ChapterPanel';
 import { DownloadDock } from '../DownloadDock';
 import { Check, SelectField, Segmented, Switch, TextField } from '../fields';
+import { Library } from '../Library';
 import { LogDrawer, StatusBar } from '../LogPanel';
 import { createMockApi, type MockSetup } from '../mock';
 import { OptionsPanel } from '../OptionsPanel';
@@ -41,7 +42,7 @@ const englishLeaks = Object.values(CATALOG.en ?? {})
 // The text the reader sees: tags dropped, except the attributes a reader hears
 // or reads as text (labels, titles, placeholders, alt), with what came through
 // t() removed. The brand is never translated, so it isn't English that skipped t().
-const BRAND = 'Manga Downloader';
+const BRAND = 'WiSManga';
 const untranslated = (html: string) => {
   const attributes = [...html.matchAll(/\s(?:aria-label|title|placeholder|alt)="([^"]*)"/g)].map((m) => m[1]);
   let text = [html.replace(/<[^>]*>/g, ' '), ...attributes]
@@ -247,6 +248,8 @@ function components({ state, chapters, selected, log }: Snapshot): Screen[] {
         onChange: noop,
       }),
     },
+    // a static render shows the library's first frame: its bar and the loading state
+    { file: 'Library.tsx', name: 'Library', element: createElement(Library, { api: createMockApi(), revision: 0 }) },
     {
       file: 'fields.tsx',
       name: 'Check',

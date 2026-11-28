@@ -30,6 +30,7 @@ type OptionsDTO struct {
 	Compress         bool   `json:"compress"`
 	SkipPages        string `json:"skipPages"`
 	SkipExisting     bool   `json:"skipExisting"`
+	SeriesFolder     bool   `json:"seriesFolder"`
 	FilenameTemplate string `json:"filenameTemplate"`
 	BrowserVisible   bool   `json:"browserVisible"`
 }
@@ -43,6 +44,9 @@ type PrefsDTO struct {
 	CheckUpdates bool `json:"checkUpdates"`
 	// SimpleStart is whether the window opens on the bare URL box, until a load starts
 	SimpleStart bool `json:"simpleStart"`
+	// LibraryDir is the folder the library shows, apart from the one downloads are
+	// saved in; "" follows that one (see defaultLibraryDir)
+	LibraryDir string `json:"libraryDir,omitempty"`
 }
 
 // guiFile is what gui.json holds: the options and the preferences, flat
@@ -123,6 +127,7 @@ func defaultSettings() *grabber.Settings {
 		JPEGQuality:      grabber.JPEGQualityDefault,
 		FilenameTemplate: packer.FilenameTemplateDefault,
 		OutputDir:        defaultOutputDir(),
+		SeriesFolder:     true,
 	}
 }
 
@@ -154,6 +159,7 @@ func optionsOf(s grabber.Settings) OptionsDTO {
 		Compress:         s.Compress,
 		SkipPages:        s.SkipPages,
 		SkipExisting:     s.SkipExisting,
+		SeriesFolder:     s.SeriesFolder,
 		FilenameTemplate: s.FilenameTemplate,
 		BrowserVisible:   s.BrowserVisible,
 	}
@@ -173,6 +179,7 @@ func applyOptions(s *grabber.Settings, o OptionsDTO) {
 	s.Compress = o.Compress
 	s.SkipPages = o.SkipPages
 	s.SkipExisting = o.SkipExisting
+	s.SeriesFolder = o.SeriesFolder
 	s.FilenameTemplate = o.FilenameTemplate
 	s.BrowserVisible = o.BrowserVisible
 }

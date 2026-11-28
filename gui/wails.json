@@ -1,6 +1,6 @@
 {
   "$schema": "https://wails.io/schemas/config.v2.json",
-  "name": "Manga Downloader",
+  "name": "WiSManga",
   "outputfilename": "manga-downloader-gui",
   "frontend:install": "pnpm install --frozen-lockfile",
   "frontend:build": "pnpm build",
@@ -8,11 +8,11 @@
   "frontend:dev:serverUrl": "auto",
   "wailsjsdir": "./frontend",
   "info": {
-    "productName": "Manga Downloader",
+    "productName": "WiSManga",
     "productVersion": "0.0.0",
-    "companyName": "Òscar Casajuana",
+    "companyName": "WiS",
     "copyright": "Copyright (C) 2023-2026 Òscar Casajuana Alonso",
-    "comments": "Downloads manga chapters from supported websites into CBZ, CBR or EPUB files"
+    "comments": "Based on manga-downloader by Òscar Casajuana (AGPL-3.0). Downloads manga chapters from supported websites into CBZ, CBR or EPUB files"
   },
   "author": {
     "name": "Òscar Casajuana",

@@ -1,5 +1,7 @@
 // Copyright (C) 2023-2026 Òscar Casajuana Alonso
 
+//go:build !mobile
+
 package main
 
 import "github.com/wailsapp/wails/v2/pkg/options"

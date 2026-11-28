@@ -1,0 +1,32 @@
+plugins {
+    id "com.android.application" version "8.7.3"
+}
+
+android {
+    namespace "online.wis.manga"
+    compileSdk 35
+
+    defaultConfig {
+        applicationId "online.wis.manga"
+        minSdk 26
+        targetSdk 35
+        versionCode Integer.parseInt(System.getenv("VERSION_CODE") ?: "1")
+        versionName System.getenv("VERSION_NAME") ?: "1.0.0"
+    }
+
+    // CI signs the release build itself when the keystore secret is there
+    buildTypes {
+        release {
+            minifyEnabled false
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    lint {
+        checkReleaseBuilds false
+    }
+}

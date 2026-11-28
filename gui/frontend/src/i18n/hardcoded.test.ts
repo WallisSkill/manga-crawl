@@ -11,7 +11,9 @@ const HELPERS = /\/(format|run|volumes|filters|browserVisible|convertImages|useW
 
 // Exact text that may stay in English, each with the reason it isn't translated.
 const ALLOWED: Record<string, string> = {
-  'Manga Downloader': 'the app name, a brand',
+  WiSManga: 'the app name, a brand',
+  WiS: 'the app name, a brand',
+  Manga: 'the app name, a brand',
   CBZ: 'an archive format, named as the CLI and the file names name it',
   EPUB: 'an archive format, named as the CLI and the file names name it',
   AVIF: 'an image format, named as the options name it',

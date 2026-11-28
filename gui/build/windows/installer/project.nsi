@@ -5,7 +5,7 @@ Unicode true
 # else per user in HKCU) is picked at run time. The in-app updater relies on all of this.
 !define REQUEST_EXECUTION_LEVEL "user"
 !define PRODUCT_EXECUTABLE "manga-downloader-gui.exe"
-!define UNINST_KEY_NAME    "Manga Downloader"
+!define UNINST_KEY_NAME    "WiSManga"
 
 !include "wails_tools.nsh"
 
@@ -63,7 +63,7 @@ ManifestDPIAware true
 #!finalize 'signtool --file "%1"'
 
 Name "${INFO_PRODUCTNAME}"
-OutFile "..\..\bin\manga-downloader-gui-${ARCH}-installer.exe" # Name of the installer's file.
+OutFile "..\..\bin\WiSManga-${ARCH}-installer.exe" # Name of the installer's file.
 InstallDir "$PROGRAMFILES64\${INFO_PRODUCTNAME}" # Never under the company name.
 ShowInstDetails show # This will always show the installation details.
 

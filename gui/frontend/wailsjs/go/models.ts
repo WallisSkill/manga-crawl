@@ -148,6 +148,109 @@ export namespace main {
 		    return a;
 		}
 	}
+	export class LibraryChapterDTO {
+	    name: string;
+	    path: string;
+	    kind: string;
+	    readable: boolean;
+	    modified: number;
+	
+	    static createFrom(source: any = {}) {
+	        return new LibraryChapterDTO(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.name = source["name"];
+	        this.path = source["path"];
+	        this.kind = source["kind"];
+	        this.readable = source["readable"];
+	        this.modified = source["modified"];
+	    }
+	}
+	export class LibrarySeriesDTO {
+	    name: string;
+	    chapters: LibraryChapterDTO[];
+	    cover: string;
+	    modified: number;
+	
+	    static createFrom(source: any = {}) {
+	        return new LibrarySeriesDTO(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.name = source["name"];
+	        this.chapters = this.convertValues(source["chapters"], LibraryChapterDTO);
+	        this.cover = source["cover"];
+	        this.modified = source["modified"];
+	    }
+	
+		convertValues(a: any, classs: any, asMap: boolean = false): any {
+		    if (!a) {
+		        return a;
+		    }
+		    if (a.slice && a.map) {
+		        return (a as any[]).map(elem => this.convertValues(elem, classs));
+		    } else if ("object" === typeof a) {
+		        if (asMap) {
+		            for (const key of Object.keys(a)) {
+		                a[key] = new classs(a[key]);
+		            }
+		            return a;
+		        }
+		        return new classs(a);
+		    }
+		    return a;
+		}
+	}
+	export class LibraryDTO {
+	    root: string;
+	    series: LibrarySeriesDTO[];
+	
+	    static createFrom(source: any = {}) {
+	        return new LibraryDTO(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.root = source["root"];
+	        this.series = this.convertValues(source["series"], LibrarySeriesDTO);
+	    }
+	
+		convertValues(a: any, classs: any, asMap: boolean = false): any {
+		    if (!a) {
+		        return a;
+		    }
+		    if (a.slice && a.map) {
+		        return (a as any[]).map(elem => this.convertValues(elem, classs));
+		    } else if ("object" === typeof a) {
+		        if (asMap) {
+		            for (const key of Object.keys(a)) {
+		                a[key] = new classs(a[key]);
+		            }
+		            return a;
+		        }
+		        return new classs(a);
+		    }
+		    return a;
+		}
+	}
+	
+	export class LibraryTextDTO {
+	    title: string;
+	    paragraphs: string[];
+	
+	    static createFrom(source: any = {}) {
+	        return new LibraryTextDTO(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.title = source["title"];
+	        this.paragraphs = source["paragraphs"];
+	    }
+	}
 	export class LogDTO {
 	    level: string;
 	    text: string;
@@ -195,6 +298,7 @@ export namespace main {
 	    compress: boolean;
 	    skipPages: string;
 	    skipExisting: boolean;
+	    seriesFolder: boolean;
 	    filenameTemplate: string;
 	    browserVisible: boolean;
 	
@@ -215,6 +319,7 @@ export namespace main {
 	        this.compress = source["compress"];
 	        this.skipPages = source["skipPages"];
 	        this.skipExisting = source["skipExisting"];
+	        this.seriesFolder = source["seriesFolder"];
 	        this.filenameTemplate = source["filenameTemplate"];
 	        this.browserVisible = source["browserVisible"];
 	    }
@@ -223,6 +328,7 @@ export namespace main {
 	    uiLanguage?: string;
 	    checkUpdates: boolean;
 	    simpleStart: boolean;
+	    libraryDir?: string;
 	
 	    static createFrom(source: any = {}) {
 	        return new PrefsDTO(source);
@@ -233,6 +339,7 @@ export namespace main {
 	        this.uiLanguage = source["uiLanguage"];
 	        this.checkUpdates = source["checkUpdates"];
 	        this.simpleStart = source["simpleStart"];
+	        this.libraryDir = source["libraryDir"];
 	    }
 	}
 	export class RunDTO {
@@ -358,6 +465,7 @@ export namespace main {
 	    summary?: SummaryDTO;
 	    options: OptionsDTO;
 	    prefs: PrefsDTO;
+	    saveDir: string;
 	    volumes: VolumesDTO;
 	    languages?: FilterDTO;
 	    scanlators?: FilterDTO;
@@ -396,6 +504,7 @@ export namespace main {
 	        this.summary = this.convertValues(source["summary"], SummaryDTO);
 	        this.options = this.convertValues(source["options"], OptionsDTO);
 	        this.prefs = this.convertValues(source["prefs"], PrefsDTO);
+	        this.saveDir = source["saveDir"];
 	        this.volumes = this.convertValues(source["volumes"], VolumesDTO);
 	        this.languages = this.convertValues(source["languages"], FilterDTO);
 	        this.scanlators = this.convertValues(source["scanlators"], FilterDTO);

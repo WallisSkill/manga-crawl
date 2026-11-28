@@ -79,7 +79,7 @@ function SummaryCard({ summary, onOpenFolder }: { summary: Summary; onOpenFolder
           ))}
         </ul>
       )}
-      <button type="button" className="btn small" onClick={onOpenFolder}>
+      <button type="button" className="btn small desktop-only" onClick={onOpenFolder}>
         <FolderIcon size={14} /> {t('activity.openFolder')}
       </button>
     </section>

@@ -14,6 +14,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/elboletaire/manga-downloader/notice"
 )
 
 // Params is an interface for request parameters
@@ -198,6 +200,8 @@ func request(t string, params Params) (io.ReadCloser, http.Header, error) {
 
 	var lastErr error
 	var nextDelay time.Duration // overrides exponential backoff when set
+	pace := paceFor(params.GetURL())
+	rateLimited := 0
 
 	for attempt := 1; attempt <= attempts; attempt++ {
 		if attempt > 1 {
@@ -208,12 +212,28 @@ func request(t string, params Params) (io.ReadCloser, http.Header, error) {
 				time.Sleep(retryDelay(attempt - 1))
 			}
 		}
+		if pace != nil {
+			pace.wait()
+		}
 
 		body, header, retryAfterDelay, retryable, err := doRequest(t, params)
 		if err == nil {
 			return body, header, nil
 		}
 		lastErr = err
+		// a paced host's 429 is waited out, growing the pause each time and
+		// holding back every other request to it meanwhile
+		var serr *StatusError
+		if pace != nil && errors.As(err, &serr) && serr.Code == http.StatusTooManyRequests && rateLimited < pace.rateLimitAttempts-1 {
+			rateLimited++
+			d := max(retryAfterDelay, pace.rateLimitDelay*time.Duration(rateLimited))
+			if pace.backoff(d) {
+				notice.Warn("%s is rate limiting requests (429), waiting %s before trying again", hostOf(params.GetURL()), d.Round(time.Second))
+			}
+			nextDelay = time.Nanosecond // pace.wait does the waiting
+			attempts = max(attempts, attempt+1)
+			continue
+		}
 		if !retryable {
 			return nil, nil, err
 		}

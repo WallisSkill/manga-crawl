@@ -13,7 +13,7 @@ import (
 	"golang.org/x/sys/windows/registry"
 )
 
-const uninstallKey = `Software\Microsoft\Windows\CurrentVersion\Uninstall\Manga Downloader`
+const uninstallKey = `Software\Microsoft\Windows\CurrentVersion\Uninstall\WiSManga`
 
 // packageName is the release asset that updates this platform
 func packageName(tag, goarch string) string { return windowsInstallerName(tag, goarch) }

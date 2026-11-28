@@ -1,0 +1,51 @@
+{
+  "title": "Biblioteca",
+  "back": "Enrere",
+  "refresh": "Actualitza",
+  "search": "Cerca sèries",
+  "empty": "No hi ha sèries en aquesta carpeta. Tria la carpeta que conté les teves sèries, una carpeta cadascuna.",
+  "chapters_one": "{{count}} capítol",
+  "chapters_other": "{{count}} capítols",
+  "readCount_one": "{{count}} llegit",
+  "readCount_other": "{{count}} llegits",
+  "resumeAt": "Continua: {{chapter}}",
+  "continue": "Continua: {{chapter}}",
+  "start": "Comença a llegir",
+  "openFolder": "Obre la carpeta",
+  "sort": {
+    "newest": "Més recents primer",
+    "oldest": "Més antics primer"
+  },
+  "unreadable": "Els CBR no es poden llegir aquí",
+  "reading": "Llegint",
+  "markRead": "Marca com a llegit",
+  "markUnread": "Marca com a no llegit",
+  "reader": {
+    "chapter": "Capítol",
+    "prev": "Anterior",
+    "next": "Següent",
+    "scroll": "Desplaça",
+    "paged": "Pàgina a pàgina",
+    "modeHint": "Alterna entre una tira contínua i una pàgina cada vegada",
+    "narrower": "Pàgines més estretes",
+    "wider": "Pàgines més amples",
+    "page": "Pàgina {{n}}",
+    "end": "Final del capítol",
+    "nextNamed": "Següent: {{chapter}}",
+    "last": "És l'últim capítol baixat.",
+    "fullscreen": "Pantalla completa (F)",
+    "exitFullscreen": "Surt de la pantalla completa (Esc)",
+    "themeHint": "Canvia el fons",
+    "smaller": "Text més petit",
+    "larger": "Text més gran",
+    "theme": {
+      "dark": "Fosc",
+      "light": "Clar",
+      "sepia": "Sèpia"
+    }
+  },
+  "folder": {
+    "change": "Canvia la carpeta…",
+    "dialogTitle": "Tria la carpeta de la biblioteca"
+  }
+}

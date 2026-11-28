@@ -9,7 +9,7 @@
   "updateWaitDownload": "espera a que termine la descarga, o cancélala, antes de actualizar",
   "updateDownload": "no se pudo descargar la actualización: {{reason}}",
   "updateMeanwhile": "se ha iniciado una descarga mientras tanto: termínala o cancélala y actualiza de nuevo",
-  "updateRestart": "Actualizado a {{version}}, pero no se pudo reiniciar; abre Manga Downloader otra vez",
+  "updateRestart": "Actualizado a {{version}}, pero no se pudo reiniciar; abre WiSManga otra vez",
   "updateInstaller": "no se pudo iniciar el instalador: {{reason}}",
   "notReady": "la ventana todavía no está lista",
   "siteUnknown": "sitio no reconocido",

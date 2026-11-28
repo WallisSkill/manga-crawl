@@ -61,6 +61,11 @@ type Chapter struct {
 	Locked bool
 	// Label is how ChapterLabel composes the label from Number and Title
 	Label Label
+	// Text is a novel chapter's text, paragraphs separated by a blank line. Such a
+	// chapter has a single Page standing for it, and is packed as EPUB or TXT
+	Text string
+	// TextTitle is the heading the site gives the text
+	TextTitle string
 }
 
 // Page represents a chapter page
@@ -151,7 +156,7 @@ func (c Chapter) GetLanguage() string {
 // page the site itself numbers. The archive's own numbering stays contiguous
 // regardless, as packer.namePages names pages by their slice index.
 func (c *Chapter) SkipPages(rngs []ranges.Range) int {
-	if len(rngs) == 0 || len(c.Pages) == 0 {
+	if len(rngs) == 0 || len(c.Pages) == 0 || c.Text != "" {
 		return 0
 	}
 

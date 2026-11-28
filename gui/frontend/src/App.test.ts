@@ -57,7 +57,7 @@ describe('App start view', () => {
     expect(html).toContain('class="app simple"');
     expect(html).toContain('class="url-input"');
     expect(html).toContain('<span>Settings</span>');
-    expect(html).not.toContain('class="workspace"');
+    expect(html).not.toContain('class="workspace ');
     expect(html).not.toContain('class="filter-row"');
     // the status bar stays, bare, for the log and the update badge
     expect(html).toContain('class="statusbar"');
@@ -70,7 +70,7 @@ describe('App start view', () => {
     ]) {
       const html = render(initial);
       expect(html).toContain('class="app"');
-      expect(html).toContain('class="workspace"');
+      expect(html).toContain('class="workspace ');
     }
   });
 });

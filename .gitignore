@@ -12,6 +12,14 @@ manga-downloader-gui.exe
 .pnpm-store/
 *.epub
 smoke-results.txt
+# local test downloads and phone build output
+/out*/
+/mobile/android/app/src/main/jniLibs/
+/mobile/android/app/build/
+/mobile/android/.gradle/
+/mobile/android/build/
+/mobile/ios/lib/
+/mobile/ios/*.xcodeproj/
 
 # copied from assets/demos by website/vite.config.ts (siteDemos)
 website/src/assets/demos/

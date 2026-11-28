@@ -304,6 +304,9 @@ func (s *Series) Download(ctx context.Context, chapters grabber.Filterables, ski
 	// settings are read once, here, rather than from the goroutines below
 	bundle := s.settings.Bundle
 	outDir := s.settings.OutputDir
+	if s.settings.SeriesFolder {
+		outDir = SeriesDir(outDir, s.Title)
+	}
 	skipExisting := s.settings.SkipExisting
 	format := s.Site.GetFormat()
 

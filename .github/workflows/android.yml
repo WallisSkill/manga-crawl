@@ -1,0 +1,89 @@
+name: Android app
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.26"
+          check-latest: true
+          cache-dependency-path: "**/go.sum"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.11.1"
+
+      - name: Build the frontend
+        working-directory: gui/frontend
+        run: |
+          npm install -g "$(node -p "require('./package.json').packageManager")"
+          pnpm install --frozen-lockfile
+          pnpm build
+
+      - name: Build the backend
+        working-directory: gui
+        run: |
+          set -e
+          bin="$ANDROID_NDK_LATEST_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin"
+          build() {
+            CGO_ENABLED=1 GOOS=android GOARCH=$1 CC="$bin/$2-clang" go build -buildmode=c-shared -trimpath \
+              -tags mobile,nodynamic -ldflags "-s -w -X main.Version=1.0.${{ github.run_number }} -extldflags=-Wl,-z,max-page-size=16384" \
+              -o "../mobile/android/app/src/main/jniLibs/$3/libwismanga.so" .
+            rm -f "../mobile/android/app/src/main/jniLibs/$3/libwismanga.h"
+          }
+          build arm64 aarch64-linux-android26 arm64-v8a
+          GOARM=7 build arm armv7a-linux-androideabi26 armeabi-v7a
+          ls -la ../mobile/android/app/src/main/jniLibs/*
+
+      - name: Build the APK
+        working-directory: mobile/android
+        env:
+          VERSION_CODE: ${{ github.run_number }}
+          VERSION_NAME: 1.0.${{ github.run_number }}
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          set -e
+          mkdir -p "$GITHUB_WORKSPACE/out"
+          if [ -n "$KEYSTORE_B64" ]; then
+            gradle --no-daemon assembleRelease
+            tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+            echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/key.p12"
+            "$tools/zipalign" -f -p 4 app/build/outputs/apk/release/*.apk "$RUNNER_TEMP/aligned.apk"
+            "$tools/apksigner" sign --ks "$RUNNER_TEMP/key.p12" --ks-type PKCS12 --ks-pass env:KEYSTORE_PASSWORD --out "$GITHUB_WORKSPACE/out/WiSManga.apk" "$RUNNER_TEMP/aligned.apk"
+            rm -f "$RUNNER_TEMP/key.p12"
+          else
+            echo "::notice::No ANDROID_KEYSTORE_B64 secret: this is a debug build, signed with a key of this run only"
+            gradle --no-daemon assembleDebug
+            cp app/build/outputs/apk/debug/*.apk "$GITHUB_WORKSPACE/out/WiSManga.apk"
+          fi
+          unzip -l "$GITHUB_WORKSPACE/out/WiSManga.apk" | grep -E "lib/|classes"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: WiSManga-android
+          path: out/WiSManga.apk

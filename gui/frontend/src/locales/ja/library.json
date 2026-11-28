@@ -1,0 +1,51 @@
+{
+  "title": "ライブラリ",
+  "back": "戻る",
+  "refresh": "再読み込み",
+  "search": "シリーズを検索",
+  "empty": "このフォルダにシリーズがありません。シリーズごとのフォルダが入ったフォルダを選んでください。",
+  "chapters_one": "{{count}} 話",
+  "chapters_other": "{{count}} 話",
+  "readCount_one": "{{count}} 話既読",
+  "readCount_other": "{{count}} 話既読",
+  "resumeAt": "続き：{{chapter}}",
+  "continue": "続きを読む：{{chapter}}",
+  "start": "読み始める",
+  "openFolder": "フォルダを開く",
+  "sort": {
+    "newest": "新しい順",
+    "oldest": "古い順"
+  },
+  "unreadable": "CBR はここでは読めません",
+  "reading": "読書中",
+  "markRead": "既読にする",
+  "markUnread": "未読にする",
+  "reader": {
+    "chapter": "話",
+    "prev": "前へ",
+    "next": "次へ",
+    "scroll": "スクロール",
+    "paged": "1ページずつ",
+    "modeHint": "縦スクロールと1ページずつ表示を切り替えます",
+    "narrower": "ページを狭く",
+    "wider": "ページを広く",
+    "page": "{{n}} ページ",
+    "end": "この話はここまで",
+    "nextNamed": "次へ：{{chapter}}",
+    "last": "ダウンロード済みの最後の話です。",
+    "fullscreen": "全画面 (F)",
+    "exitFullscreen": "全画面を終了 (Esc)",
+    "themeHint": "背景を切り替える",
+    "smaller": "文字を小さく",
+    "larger": "文字を大きく",
+    "theme": {
+      "dark": "ダーク",
+      "light": "ライト",
+      "sepia": "セピア"
+    }
+  },
+  "folder": {
+    "change": "フォルダを変更…",
+    "dialogTitle": "ライブラリのフォルダを選択"
+  }
+}

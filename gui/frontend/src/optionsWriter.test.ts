@@ -14,6 +14,7 @@ const base: Options = {
   compress: false,
   skipPages: '',
   skipExisting: false,
+  seriesFolder: true,
   filenameTemplate: '{{.Series}}',
   browserVisible: false,
 };

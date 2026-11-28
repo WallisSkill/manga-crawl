@@ -1,0 +1,51 @@
+{
+  "title": "Library",
+  "back": "Back",
+  "refresh": "Refresh",
+  "search": "Search series",
+  "empty": "No series in this folder. Pick the folder that holds your series, one folder each.",
+  "chapters_one": "{{count}} chapter",
+  "chapters_other": "{{count}} chapters",
+  "readCount_one": "{{count}} read",
+  "readCount_other": "{{count}} read",
+  "resumeAt": "Continue: {{chapter}}",
+  "continue": "Continue: {{chapter}}",
+  "start": "Start reading",
+  "openFolder": "Open folder",
+  "sort": {
+    "newest": "Newest first",
+    "oldest": "Oldest first"
+  },
+  "unreadable": "CBR can't be read here",
+  "reading": "Reading",
+  "markRead": "Mark read",
+  "markUnread": "Mark unread",
+  "reader": {
+    "chapter": "Chapter",
+    "prev": "Previous",
+    "next": "Next",
+    "scroll": "Scroll",
+    "paged": "Page by page",
+    "modeHint": "Switch between a continuous strip and one page at a time",
+    "narrower": "Narrower pages",
+    "wider": "Wider pages",
+    "page": "Page {{n}}",
+    "end": "End of the chapter",
+    "nextNamed": "Next: {{chapter}}",
+    "last": "That's the last downloaded chapter.",
+    "fullscreen": "Full screen (F)",
+    "exitFullscreen": "Exit full screen (Esc)",
+    "themeHint": "Switch the background",
+    "smaller": "Smaller text",
+    "larger": "Larger text",
+    "theme": {
+      "dark": "Dark",
+      "light": "Light",
+      "sepia": "Sepia"
+    }
+  },
+  "folder": {
+    "change": "Change folder…",
+    "dialogTitle": "Choose the library's folder"
+  }
+}

@@ -1416,7 +1416,7 @@ func (c *Controller) run(ctx context.Context, series *core.Series, settings *gra
 	}()
 
 	s := &Summary{
-		Dir:      settings.OutputDir,
+		Dir:      saveDir(settings.OutputDir, series.Title, settings.SeriesFolder),
 		Bundled:  c.bundle != nil,
 		Saved:    c.stats.saved,
 		Volumes:  c.stats.volumes,

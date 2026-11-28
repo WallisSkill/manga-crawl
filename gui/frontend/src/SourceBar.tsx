@@ -10,7 +10,7 @@ import { say } from './i18n';
 import { useI18n } from './i18n/react';
 import { shortcutLabel, isMac } from './settingsShortcut';
 import { AlertIcon, GearIcon, LinkIcon, RefreshIcon, Spinner } from './icons';
-import { Mascot, useExpression, Wordmark } from './Mascot';
+import { Wordmark } from './Mascot';
 import type { FilterChoice, Options, State } from './types';
 
 /** What the clipboard's text means for the URL box: trimmed, or '' when there is nothing to paste */
@@ -62,7 +62,6 @@ export function SourceBar({
   const [typed, setTyped] = useState<string | null>(null);
   const url = typed ?? state.url;
   const busy = state.loading || state.running;
-  const expression = useExpression(state);
   const same = state.loaded && url.trim() === state.url;
   // a pasted or typed series URL loads once the typing pauses; the timer reads
   // the latest state, since it fires after the render that started it
@@ -119,8 +118,7 @@ export function SourceBar({
     <header className={`source${simple ? ' simple' : ''}`}>
       {/* data-flip marks what glides from the simple view into place (flip.ts) */}
       <div className="source-row">
-        <div className="brand" title="Manga Downloader">
-          <Mascot expression={expression} size={48} flip="mascot" />
+        <div className="brand" title="WiSManga">
           <Wordmark flip="wordmark" />
         </div>
         <form

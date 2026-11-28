@@ -9,7 +9,7 @@
   "updateWaitDownload": "アップデートする前に、ダウンロードの完了を待つかキャンセルしてください",
   "updateDownload": "アップデートをダウンロードできませんでした: {{reason}}",
   "updateMeanwhile": "その間にダウンロードが始まりました。完了するかキャンセルしてから、もう一度アップデートしてください",
-  "updateRestart": "{{version}}にアップデートしましたが、再起動できませんでした。Manga Downloaderをもう一度開いてください",
+  "updateRestart": "{{version}}にアップデートしましたが、再起動できませんでした。WiSMangaをもう一度開いてください",
   "updateInstaller": "インストーラーを起動できませんでした: {{reason}}",
   "notReady": "ウィンドウの準備がまだ整っていません",
   "siteUnknown": "対応していないサイトです",

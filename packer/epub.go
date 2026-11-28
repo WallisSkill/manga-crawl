@@ -54,6 +54,8 @@ type EPUBInfo struct {
 	// A folder without a label is named after the folder, and a single chapter
 	// (no folder) is keyed by epubSingleFolder
 	Labels map[string]string
+	// Text is set instead of image files for a novel's chapters
+	Text []TextChapter
 }
 
 // epubMediaTypes are the image types EPUB 3 readers show, by file extension.

@@ -14,6 +14,10 @@ export function ChooseFolder(arg1) {
   return window['go']['main']['App']['ChooseFolder'](arg1);
 }
 
+export function ChooseLibraryFolder(arg1) {
+  return window['go']['main']['App']['ChooseLibraryFolder'](arg1);
+}
+
 export function Clear() {
   return window['go']['main']['App']['Clear']();
 }
@@ -26,6 +30,22 @@ export function DismissBrowserAlert() {
   return window['go']['main']['App']['DismissBrowserAlert']();
 }
 
+export function Library() {
+  return window['go']['main']['App']['Library']();
+}
+
+export function LibraryClose() {
+  return window['go']['main']['App']['LibraryClose']();
+}
+
+export function LibraryPages(arg1) {
+  return window['go']['main']['App']['LibraryPages'](arg1);
+}
+
+export function LibraryText(arg1) {
+  return window['go']['main']['App']['LibraryText'](arg1);
+}
+
 export function Load(arg1) {
   return window['go']['main']['App']['Load'](arg1);
 }
@@ -36,6 +56,10 @@ export function Log() {
 
 export function OpenFolder() {
   return window['go']['main']['App']['OpenFolder']();
+}
+
+export function OpenSeriesFolder(arg1) {
+  return window['go']['main']['App']['OpenSeriesFolder'](arg1);
 }
 
 export function Options() {

@@ -8,5 +8,14 @@
   },
   "download": "Download",
   "running": "running",
-  "finished": "finished"
+  "finished": "finished",
+  "places": {
+    "label": "Places",
+    "download": "Download",
+    "library": "Library"
+  },
+  "panes": {
+    "chapters": "Chapters",
+    "download": "Options and download"
+  }
 }

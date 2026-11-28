@@ -18,10 +18,10 @@
     "devHint": "Development builds don't check for updates."
   },
   "about": {
-    "version": "Manga Downloader {{version}}",
+    "version": "WiSManga {{version}}",
     "website": "Website",
     "issues": "Report a problem",
     "kofi": "Support me on Ko-fi",
-    "madeBy": "Made with love by <author>{{author}}</author> · © {{years}} · <license>{{license}}</license>"
+    "madeBy": "Based on manga-downloader. Made with love by <author>{{author}}</author> · © {{years}} · <license>{{license}}</license>"
   }
 }

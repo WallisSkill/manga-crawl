@@ -27,6 +27,8 @@ export interface Options {
   skipPages: string;
   /** Leaves out the chapters, volumes and bundles whose file is already in the folder */
   skipExisting: boolean;
+  /** Saves each series' files in a folder named after it, which the library reads */
+  seriesFolder: boolean;
   filenameTemplate: string;
   browserVisible: boolean;
 }
@@ -156,6 +158,8 @@ export interface State {
   /** What is wrong with options.filenameTemplate; "" when nothing */
   filenameTemplateWarning: string;
   prefs: Prefs;
+  /** The folder the loaded series' files are saved in */
+  saveDir: string;
 }
 
 /** App-only preferences: what the CLI has no flag for, so they aren't Options */
@@ -166,6 +170,8 @@ export interface Prefs {
   checkUpdates: boolean;
   /** Open on the simple view (logo and URL box) until a load starts */
   simpleStart: boolean;
+  /** The library's folder, once chosen */
+  libraryDir?: string;
 }
 
 /** The Volumes box, used when the options pack as volumes */
@@ -216,4 +222,33 @@ export interface LogLine {
   text: string;
   /** The line as a translatable message, when the Go side sent one (see say() in i18n) */
   msg?: Message;
+}
+
+/** A downloaded chapter of the library (gui/library.go) */
+export interface LibraryChapter {
+  name: string;
+  /** Relative to the output folder, with forward slashes */
+  path: string;
+  kind: 'cbz' | 'epub' | 'txt' | 'folder' | 'cbr';
+  readable: boolean;
+  modified: number;
+}
+
+/** One section of a novel's file */
+export interface LibraryText {
+  title: string;
+  paragraphs: string[];
+}
+
+export interface LibrarySeries {
+  name: string;
+  chapters: LibraryChapter[];
+  /** The first page of the first readable chapter, '' without one */
+  cover: string;
+  modified: number;
+}
+
+export interface Library {
+  root: string;
+  series: LibrarySeries[];
 }

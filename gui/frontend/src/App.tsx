@@ -14,9 +14,10 @@ import { DownloadDock } from './DownloadDock';
 import { glideMs, measure, play, prefersReducedMotion, stop, type Box, type FlipMode } from './flip';
 import { errorMessage } from './format';
 import { say } from './i18n';
-import { ActivityIcon, SlidersIcon, Spinner } from './icons';
+import { ActivityIcon, BookIcon, DownloadIcon, SlidersIcon, Spinner } from './icons';
 import { useI18n } from './i18n/react';
-import { Mascot } from './Mascot';
+import { Wordmark } from './Mascot';
+import { Library } from './Library';
 import { LogDrawer, StatusBar } from './LogPanel';
 import { createOptionsWriter } from './optionsWriter';
 import { OptionsPanel } from './OptionsPanel';
@@ -29,6 +30,8 @@ import type { Options, State } from './types';
 import { useWindow } from './useWindow';
 
 type Tab = 'options' | 'activity';
+/** On a narrow screen the workspace shows one of these at a time */
+type Pane = 'chapters' | 'side';
 
 // how each shared element glides from the simple view (see flip.ts)
 const FLIP_MODES: Record<string, FlipMode> = { mascot: 'scale', wordmark: 'scale', form: 'width', settings: 'move' };
@@ -38,10 +41,13 @@ export function App({ api, initial }: { api: Api; initial?: State }) {
   const { state, chapters, selected, log, failure } = useWindow(api, initial);
   const [tab, setTab] = useState<Tab>('options');
   const [logOpen, setLogOpen] = useState(false);
+  const [pane, setPane] = useState<Pane>('chapters');
   const [loadRefusal, setLoadRefusal] = useState('');
   const [actionError, setActionError] = useState('');
   const [optionError, setOptionError] = useState('');
   const [settingsOpen, setSettingsOpen] = useState(false);
+  // the window's two places: where series are downloaded, and where they're read
+  const [place, setPlace] = useState<'download' | 'library'>('download');
   const gear = useRef<HTMLButtonElement>(null);
   const wasSettingsOpen = useRef(false);
   // null until the first State, which picks the view the window opens on
@@ -147,7 +153,7 @@ export function App({ api, initial }: { api: Api; initial?: State }) {
   if (state === null || view === null) {
     return (
       <main className="boot">
-        <Mascot expression="soft" size={48} />
+        <Wordmark busy={failure === null} />
         {failure !== null ? (
           <p className="error-text" role="alert">
             {t('app.readFailed', { error: errorMessage(failure, t) })}
@@ -192,6 +198,15 @@ export function App({ api, initial }: { api: Api; initial?: State }) {
 
   return (
     <div ref={frame} className={`app${view === 'simple' ? ' simple' : ''}${revealing ? ' revealing' : ''}`}>
+      <nav className="places" aria-label={t('app.places.label')}>
+        <button type="button" aria-current={place === 'download' ? 'page' : undefined} onClick={() => setPlace('download')}>
+          <DownloadIcon size={15} /> {t('app.places.download')}
+          {state.running && <Spinner size={11} />}
+        </button>
+        <button type="button" aria-current={place === 'library' ? 'page' : undefined} onClick={() => setPlace('library')}>
+          <BookIcon size={15} /> {t('app.places.library')}
+        </button>
+      </nav>
       <SourceBar
         state={state}
         onLoad={load}
@@ -209,7 +224,15 @@ export function App({ api, initial }: { api: Api; initial?: State }) {
       />
 
       {view === 'full' && (
-        <main className="workspace">
+        <main className={`workspace show-${pane}`}>
+          <div className="pane-switch">
+            <button type="button" aria-pressed={pane === 'chapters'} onClick={() => setPane('chapters')}>
+              {t('app.panes.chapters')}
+            </button>
+            <button type="button" aria-pressed={pane === 'side'} onClick={() => setPane('side')}>
+              {t('app.panes.download')}
+            </button>
+          </div>
           <ChapterPanel
             state={state}
             chapters={chapters}
@@ -297,6 +320,7 @@ export function App({ api, initial }: { api: Api; initial?: State }) {
         </main>
       )}
 
+      {place === 'library' && <Library api={api} revision={counts.done} />}
       {settingsOpen && (
         <SettingsDialog
           state={state}

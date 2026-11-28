@@ -13,6 +13,11 @@
     "label": "Omitir archivos existentes",
     "hint": "Los archivos que ya están en la carpeta no se vuelven a descargar. Si quieres volver a descargar un archivo dañado, bórralo primero."
   },
+  "seriesFolder": {
+    "label": "Carpeta por serie",
+    "hint": "Guarda cada serie en su propia carpeta, con su nombre, que es lo que lee la biblioteca.",
+    "target": "Los archivos van a {{folder}}"
+  },
   "format": {
     "label": "Formato",
     "cbz": "CBZ",

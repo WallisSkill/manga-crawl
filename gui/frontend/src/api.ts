@@ -3,9 +3,15 @@
 // them in a plain browser, so the UI can be worked on without the Go app.
 
 import * as app from '../wailsjs/go/main/App';
-import { BrowserOpenURL, ClipboardGetText, EventsOn } from '../wailsjs/runtime/runtime';
+import {
+  BrowserOpenURL,
+  ClipboardGetText,
+  EventsOn,
+  WindowFullscreen,
+  WindowUnfullscreen,
+} from '../wailsjs/runtime/runtime';
 import type { LangPref } from './i18n';
-import type { Chapter, LogLine, Options, State } from './types';
+import type { Chapter, Library, LibraryText, LogLine, Options, State } from './types';
 
 export type Unsubscribe = () => void;
 
@@ -55,6 +61,21 @@ export interface Api {
   setCheckUpdates(on: boolean): Promise<void>;
   /** Saves whether the window shows the simple view while nothing is loaded; a load started keeps the full one */
   setSimpleStart(on: boolean): Promise<void>;
+
+  // The library: what's downloaded in the output folder, read in the window
+  library(): Promise<Library>;
+  /** Asks for the library's folder, apart from the download one; "" when cancelled */
+  chooseLibraryFolder(title: string): Promise<string>;
+  /** The URLs of a library chapter's pages, in reading order */
+  libraryPages(chapter: string): Promise<string[]>;
+  /** A novel's file as plain text */
+  libraryText(chapter: string): Promise<LibraryText[]>;
+  /** Lets go of the chapters the reader opened, so their files can be moved */
+  libraryClose(): Promise<void>;
+  /** Opens the folder holding a library chapter */
+  openSeriesFolder(chapter: string): Promise<void>;
+  /** Puts the window in full screen, or back, for the reader */
+  setFullscreen(on: boolean): void;
 
   // Pushes. Each returns a function that stops the callback.
   onState(cb: (s: State) => void): Unsubscribe;
@@ -126,6 +147,13 @@ export function createWailsApi(): Api {
     setSystemLocale: (locale) => app.SetSystemLocale(locale),
     setCheckUpdates: (on) => app.SetCheckUpdates(on),
     setSimpleStart: (on) => app.SetSimpleStart(on),
+    library: () => app.Library() as unknown as Promise<Library>,
+    chooseLibraryFolder: (title) => app.ChooseLibraryFolder(title),
+    libraryPages: (chapter) => app.LibraryPages(chapter),
+    libraryText: (chapter) => app.LibraryText(chapter) as unknown as Promise<LibraryText[]>,
+    libraryClose: () => app.LibraryClose(),
+    openSeriesFolder: (chapter) => app.OpenSeriesFolder(chapter),
+    setFullscreen: (on) => (on ? WindowFullscreen() : WindowUnfullscreen()),
 
     onState: (cb) => state.subscribe(cb),
     onChapters: (cb) => chapters.subscribe(cb),

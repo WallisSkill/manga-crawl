@@ -1,0 +1,51 @@
+{
+  "title": "Biblioteca",
+  "back": "Volver",
+  "refresh": "Actualizar",
+  "search": "Buscar series",
+  "empty": "No hay series en esta carpeta. Elige la carpeta que contiene tus series, una carpeta cada una.",
+  "chapters_one": "{{count}} capítulo",
+  "chapters_other": "{{count}} capítulos",
+  "readCount_one": "{{count}} leído",
+  "readCount_other": "{{count}} leídos",
+  "resumeAt": "Seguir: {{chapter}}",
+  "continue": "Seguir: {{chapter}}",
+  "start": "Empezar a leer",
+  "openFolder": "Abrir carpeta",
+  "sort": {
+    "newest": "Más recientes primero",
+    "oldest": "Más antiguos primero"
+  },
+  "unreadable": "Los CBR no se pueden leer aquí",
+  "reading": "Leyendo",
+  "markRead": "Marcar como leído",
+  "markUnread": "Marcar como no leído",
+  "reader": {
+    "chapter": "Capítulo",
+    "prev": "Anterior",
+    "next": "Siguiente",
+    "scroll": "Desplazar",
+    "paged": "Página a página",
+    "modeHint": "Alterna entre una tira continua y una página cada vez",
+    "narrower": "Páginas más estrechas",
+    "wider": "Páginas más anchas",
+    "page": "Página {{n}}",
+    "end": "Fin del capítulo",
+    "nextNamed": "Siguiente: {{chapter}}",
+    "last": "Es el último capítulo descargado.",
+    "fullscreen": "Pantalla completa (F)",
+    "exitFullscreen": "Salir de pantalla completa (Esc)",
+    "themeHint": "Cambiar el fondo",
+    "smaller": "Texto más pequeño",
+    "larger": "Texto más grande",
+    "theme": {
+      "dark": "Oscuro",
+      "light": "Claro",
+      "sepia": "Sepia"
+    }
+  },
+  "folder": {
+    "change": "Cambiar carpeta…",
+    "dialogTitle": "Elige la carpeta de la biblioteca"
+  }
+}

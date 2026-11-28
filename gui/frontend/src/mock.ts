@@ -261,6 +261,7 @@ function defaultOptions(shot: boolean, epub: boolean): Options {
     compress: false,
     skipPages: '',
     skipExisting: false,
+    seriesFolder: true,
     filenameTemplate: TEMPLATE_DEFAULT,
     browserVisible: false,
   };
@@ -392,6 +393,8 @@ class Bus<T> {
     }
   }
 }
+
+let mockPages = (label: string): string => label;
 
 export function createMockApi(setup: Scenario | Partial<MockSetup> = 'empty'): Api {
   const {
@@ -574,6 +577,7 @@ export function createMockApi(setup: Scenario | Partial<MockSetup> = 'empty'): A
     filenameTemplateDefault: TEMPLATE_DEFAULT,
     filenameTemplateWarning:
       options.packAs === 'chapters' || options.packAs === 'parts' ? templateWarning(options.filenameTemplate) : '',
+    saveDir: options.seriesFolder && loaded ? `${options.outputDir}/${title}` : options.outputDir,
     // the wire omits uiLanguage when it follows the system, as gui.json does
     prefs:
       prefs.uiLanguage === ''
@@ -1312,6 +1316,50 @@ export function createMockApi(setup: Scenario | Partial<MockSetup> = 'empty'): A
     async setSimpleStart(on) {
       prefs.simpleStart = on;
       push();
+    },
+    // a small library, its pages as generated pictures
+    async library() {
+      const page = (label: string) =>
+        `data:image/svg+xml;utf8,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' width='800' height='1200'><rect width='100%' height='100%' fill='#ddd'/><text x='50%' y='50%' font-size='64' text-anchor='middle'>${label}</text></svg>`)}`;
+      mockPages = page;
+      const chapters = [1, 2, 3].map((n) => ({
+        name: `One Piece ${n} - Chapter ${n}`,
+        path: `One Piece/One Piece ${n} - Chapter ${n}.cbz`,
+        kind: 'cbz' as const,
+        readable: true,
+        modified: n,
+      }));
+      const novel = [1, 2].map((n) => ({
+        name: `Novel ${n} - Chapter ${n}`,
+        path: `Novel/Novel ${n} - Chapter ${n}.epub`,
+        kind: 'epub' as const,
+        readable: true,
+        modified: n,
+      }));
+      return {
+        root: options.outputDir,
+        series: [
+          { name: 'One Piece', chapters, cover: page('1'), modified: 3 },
+          { name: 'Novel', chapters: novel, cover: 'missing.png', modified: 2 },
+        ],
+      };
+    },
+    async libraryPages(chapter) {
+      if (chapter.startsWith('Novel/')) return [];
+      return Array.from({ length: 5 }, (_, i) => mockPages(`${chapter.split('/').pop()} p${i + 1}`));
+    },
+    async libraryText(chapter) {
+      const paragraphs = Array.from({ length: 40 }, (_, i) => `${i + 1}. ${'Lorem ipsum dolor sit amet. '.repeat(6)}`);
+      return [{ title: chapter.split('/').pop() ?? '', paragraphs }];
+    },
+    async chooseLibraryFolder() {
+      return '';
+    },
+    async libraryClose() {},
+    async openSeriesFolder() {},
+    setFullscreen(on) {
+      if (on) void document.documentElement.requestFullscreen?.().catch(() => undefined);
+      else if (document.fullscreenElement) void document.exitFullscreen().catch(() => undefined);
     },
     async cancel() {
       if (!running || cancelling) {

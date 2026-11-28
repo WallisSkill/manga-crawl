@@ -19,7 +19,6 @@ import (
 	"github.com/elboletaire/manga-downloader/grabber"
 	"github.com/elboletaire/manga-downloader/packer"
 	"github.com/elboletaire/manga-downloader/update"
-	wruntime "github.com/wailsapp/wails/v2/pkg/runtime"
 )
 
 // refreshInterval bounds how often a "state" event goes out while events
@@ -51,6 +50,8 @@ type sink interface {
 type App struct {
 	ctrl *Controller
 	sink sink
+	// lib serves the downloaded chapters to the reader (library.go)
+	lib *library
 	// prefsPath is the gui.json the options are saved to, "" when there's no
 	// config dir to save them in (the options then last for this run only)
 	prefsPath string
@@ -89,7 +90,7 @@ type App struct {
 // the pushes once the window exists.
 func newApp(ctrl *Controller, s sink, prefsPath, tag, version string) *App {
 	updateCtx, cancelUpdate := context.WithCancel(context.Background())
-	return &App{
+	a := &App{
 		ctrl:         ctrl,
 		sink:         s,
 		prefsPath:    prefsPath,
@@ -110,6 +111,8 @@ func newApp(ctrl *Controller, s sink, prefsPath, tag, version string) *App {
 		dirty:    make(chan struct{}, 1),
 		stop:     make(chan struct{}),
 	}
+	a.lib = newLibrary(a.libraryRoot)
+	return a
 }
 
 // notify is the controller's change signal. It's called from any goroutine.
@@ -158,15 +161,6 @@ func (a *App) pump() {
 	}
 }
 
-// startup is called by Wails once the window exists, with the context the
-// runtime calls need.
-func (a *App) startup(ctx context.Context, rt *wailsRuntime) {
-	rt.set(ctx)
-	a.quit = func() { wruntime.Quit(ctx) }
-	go sweepUpdateDirs(os.TempDir())
-	a.launch()
-}
-
 // SetSystemLocale is called by the window once it's up, with the system's
 // locale. The first call starts the startup update check, which waits for it
 // so the check can tell the Worker about the system's language.
@@ -193,6 +187,7 @@ func (a *App) shutdown(context.Context) {
 	// window that's going away
 	a.sink.Close()
 	a.ctrl.Shutdown()
+	a.lib.closeAll()
 }
 
 // State is everything the window shows except the chapter list, the
@@ -223,6 +218,8 @@ type State struct {
 	Options         OptionsDTO  `json:"options"`
 	// Prefs are the app-only preferences, which aren't options (see PrefsDTO)
 	Prefs PrefsDTO `json:"prefs"`
+	// SaveDir is the folder the loaded series' files are saved in
+	SaveDir string `json:"saveDir"`
 	// Volumes is the Volumes box, used when the options pack as volumes
 	Volumes VolumesDTO `json:"volumes"`
 	// Languages and Scanlators are what the two filter selectors offer, null
@@ -384,6 +381,7 @@ func (a *App) State() State {
 		Summary:            summaryDTO(c.Summary()),
 		Options:            optionsOf(c.Settings()),
 		Prefs:              c.Prefs(),
+		SaveDir:            saveDir(c.Settings().OutputDir, c.Title(), c.Settings().SeriesFolder),
 		Version:            a.version,
 		ReleaseURL:         releaseURL(a.tag),
 		Update:             updateDTO(c.Update(), a.installed),
@@ -791,54 +789,6 @@ func (a *App) failUpdate(err error) error {
 // Version returns the release tag, or the build's version when it has none
 func (a *App) Version() string {
 	return a.version
-}
-
-// wailsRuntime is the sink on top of Wails' runtime. Its context is set in
-// startup; before that (and after shutdown) it drops events instead of calling
-// into a window that isn't there.
-type wailsRuntime struct {
-	mu  sync.Mutex
-	ctx context.Context
-}
-
-func (r *wailsRuntime) set(ctx context.Context) {
-	r.mu.Lock()
-	defer r.mu.Unlock()
-	r.ctx = ctx
-}
-
-// Close implements sink: the context is dropped, after which events are discarded
-func (r *wailsRuntime) Close() {
-	r.mu.Lock()
-	defer r.mu.Unlock()
-	r.ctx = nil
-}
-
-func (r *wailsRuntime) context() context.Context {
-	r.mu.Lock()
-	defer r.mu.Unlock()
-	return r.ctx
-}
-
-// Emit implements sink
-func (r *wailsRuntime) Emit(event string, data any) {
-	if ctx := r.context(); ctx != nil {
-		wruntime.EventsEmit(ctx, event, data)
-	}
-}
-
-// ChooseDirectory implements sink
-func (r *wailsRuntime) ChooseDirectory(title, defaultDir string) (string, error) {
-	ctx := r.context()
-	if ctx == nil {
-		return "", uiErr("errors.notReady", nil, nil)
-	}
-
-	return wruntime.OpenDirectoryDialog(ctx, wruntime.OpenDialogOptions{
-		Title:                title,
-		DefaultDirectory:     defaultDir,
-		CanCreateDirectories: true,
-	})
 }
 
 // loadMessage turns a Load error into the line shown under the URL: its text,

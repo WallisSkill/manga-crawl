@@ -8,5 +8,14 @@
   },
   "download": "ダウンロード",
   "running": "実行中",
-  "finished": "完了"
+  "finished": "完了",
+  "places": {
+    "label": "画面",
+    "download": "ダウンロード",
+    "library": "ライブラリ"
+  },
+  "panes": {
+    "chapters": "話一覧",
+    "download": "設定とダウンロード"
+  }
 }
