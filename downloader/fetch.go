@@ -17,6 +17,7 @@ import (
 
 	"github.com/elboletaire/manga-downloader/grabber"
 	"github.com/elboletaire/manga-downloader/http"
+	"github.com/elboletaire/manga-downloader/notice"
 )
 
 // retryDelay is the base delay between retry attempts (multiplied by the
@@ -80,6 +81,13 @@ func FetchChapter(ctx context.Context, site grabber.Site, chapter *grabber.Chapt
 				Accept:  http.ImageAccept,
 			}, uint(page.Number), site.GetRetries(), page.Transform, pace, page.RetryFlaky)
 
+			// a page the site no longer has is left out; the rest still make the chapter
+			if err != nil && page.SkipMissing && isNotFound(err) {
+				notice.Warn("page %d of %s isn't on the site any more (404): left out", idx+1, chapter.Title)
+				onprogress(1, idx, nil)
+				<-guard
+				return
+			}
 			if err != nil {
 				select {
 				case errChan <- fmt.Errorf("page %d: %w", page.Number, err):
@@ -107,6 +115,18 @@ func FetchChapter(ctx context.Context, site grabber.Site, chapter *grabber.Chapt
 		return nil, err
 	case <-done:
 		close(guard)
+	}
+
+	// the pages left out leave holes
+	found := res[:0]
+	for _, f := range res {
+		if f != nil {
+			found = append(found, f)
+		}
+	}
+	res = found
+	if len(res) == 0 {
+		return nil, errors.New("none of the chapter's pages are on the site")
 	}
 
 	// sort files by page number
@@ -182,6 +202,12 @@ func fetchFile(ctx context.Context, params http.RequestParams, page uint, retrie
 
 // flakyRetries is how many times an opted-in page that fails is retried at least.
 const flakyRetries = 6
+
+// isNotFound reports whether err is a 404
+func isNotFound(err error) bool {
+	var se *http.StatusError
+	return errors.As(err, &se) && se.Code == stdhttp.StatusNotFound
+}
 
 // isFlaky reports whether err is a 404 or a 5xx, the failures an opted-in
 // origin gives at random (a 429 keeps its own Retry-After handling).

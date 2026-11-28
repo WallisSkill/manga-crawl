@@ -326,16 +326,35 @@ func (g Grabber) BaseUrl() string {
 
 // retryFlakyHosts are the sites whose origin fails pages at random with a
 // 404 or 5xx (see Page.RetryFlaky).
-var retryFlakyHosts = []string{"mangazin.org"}
+//
+// truyenqq.com.vn: its image CDN (cc3t.net) answered 404 for a page that the
+// next tries served
+var retryFlakyHosts = []string{"mangazin.org", "truyenqq.com.vn"}
+
+// skipMissingHosts are the sites whose chapters can lack a page for good, their
+// reader showing a placeholder instead (see Page.SkipMissing).
+//
+// truyenqq.com.vn: page 2 of chapter 298 of cao-vo-ha-canh-den-mot-van-nam-sau
+// answered 404 every time, from the origin too
+var skipMissingHosts = []string{"truyenqq.com.vn"}
 
 // retryFlaky reports whether the site's pages opt in to Page.RetryFlaky
 func (g *Grabber) retryFlaky() bool {
+	return g.hostIn(retryFlakyHosts)
+}
+
+// skipMissing reports whether the site's pages opt in to Page.SkipMissing
+func (g *Grabber) skipMissing() bool {
+	return g.hostIn(skipMissingHosts)
+}
+
+func (g *Grabber) hostIn(hosts []string) bool {
 	if g == nil {
 		return false
 	}
 	u, _ := url.Parse(g.URL)
 	host := strings.TrimPrefix(strings.ToLower(u.Hostname()), "www.")
-	return slices.Contains(retryFlakyHosts, host)
+	return slices.Contains(hosts, host)
 }
 
 // GetPreferredLanguage returns the preferred language for the site

@@ -87,6 +87,10 @@ type Page struct {
 	// cache-busting query, for an origin that fails pages at random (a CDN
 	// may even cache its 404)
 	RetryFlaky bool
+	// SkipMissing leaves the page out, with a warning, when the site no longer
+	// has it (404 after the retries), instead of failing the chapter: the site's
+	// own reader shows a placeholder there
+	SkipMissing bool
 	// Transform, if non-nil, post-processes the raw downloaded page bytes
 	// before they're packed (e.g. undoing a site's client-side image
 	// scrambling). Errors are retried the same as a failed download.

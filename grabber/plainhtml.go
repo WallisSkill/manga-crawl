@@ -683,9 +683,9 @@ func NewPlainHTML(g *Grabber) *PlainHTML {
 }
 
 type SiteSelector struct {
-	Title        string
+	Title string
 	// Cover is the series' cover <img> on its page, saved for the app's library
-	Cover string
+	Cover        string
 	Rows         string
 	Link         string
 	Chapter      string
@@ -1901,9 +1901,10 @@ func (m PlainHTML) chapterFromImages(f Filterable, pimages []string) *Chapter {
 		}
 
 		page := Page{
-			Number:     int64(i),
-			URL:        img,
-			RetryFlaky: m.retryFlaky(),
+			Number:      int64(i),
+			URL:         img,
+			RetryFlaky:  m.retryFlaky(),
+			SkipMissing: m.skipMissing(),
 		}
 		chapter.Pages = append(chapter.Pages, page)
 	}
