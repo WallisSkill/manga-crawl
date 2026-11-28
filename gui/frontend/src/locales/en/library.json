@@ -47,5 +47,24 @@
   "folder": {
     "change": "Change folder…",
     "dialogTitle": "Choose the library's folder"
+  },
+  "phone": {
+    "enterFull": "Full screen",
+    "exitFull": "Exit full screen",
+    "fullOn": "Full screen on",
+    "fullOff": "Full screen off",
+    "seek": "Place in the chapter",
+    "battery": "Battery {{percent}}%"
+  },
+  "update": {
+    "button": "Update",
+    "settings": "Series settings",
+    "link": "Series link",
+    "save": "Save",
+    "hint": "The link is taken only when the site's title is this series' name. New chapters go in this series' folder.",
+    "saved": "Link saved.",
+    "upToDate": "No new chapters.",
+    "showList": "Show the chapter list",
+    "needsLink": "This series has no link yet. Paste it here to look for new chapters."
   }
 }

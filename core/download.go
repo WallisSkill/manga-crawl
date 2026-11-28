@@ -10,6 +10,7 @@ import (
 
 	"github.com/elboletaire/manga-downloader/downloader"
 	"github.com/elboletaire/manga-downloader/grabber"
+	"github.com/elboletaire/manga-downloader/notice"
 	"github.com/elboletaire/manga-downloader/packer"
 	"github.com/elboletaire/manga-downloader/ranges"
 )
@@ -304,7 +305,10 @@ func (s *Series) Download(ctx context.Context, chapters grabber.Filterables, ski
 	// settings are read once, here, rather than from the goroutines below
 	bundle := s.settings.Bundle
 	outDir := s.settings.OutputDir
-	if s.settings.SeriesFolder {
+	inLibrary := s.settings.SeriesFolder || s.settings.SeriesDir != ""
+	if s.settings.SeriesDir != "" {
+		outDir = s.settings.SeriesDir
+	} else if s.settings.SeriesFolder {
 		outDir = SeriesDir(outDir, s.Title)
 	}
 	skipExisting := s.settings.SkipExisting
@@ -365,6 +369,17 @@ func (s *Series) Download(ctx context.Context, chapters grabber.Filterables, ski
 	if outDir != "" {
 		if err := os.MkdirAll(outDir, 0o755); err != nil {
 			return "", &SettingError{Setting: "output-dir", Value: outDir, Err: err}
+		}
+	}
+
+	// the library's cover, and the link it looks for new chapters at; the
+	// chapters don't depend on them
+	if inLibrary {
+		if err := SaveSource(outDir, s.Title, SourceURL(s.Site)); err != nil {
+			notice.Warn("could not remember the series' link: %v", err)
+		}
+		if _, err := SaveCover(s.Site, s.Title, outDir, false); err != nil {
+			notice.Warn("could not save the cover: %v", err)
 		}
 	}
 

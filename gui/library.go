@@ -34,6 +34,7 @@ import (
 	"unicode"
 
 	"github.com/elboletaire/manga-downloader/core"
+	"github.com/elboletaire/manga-downloader/grabber"
 )
 
 // LibraryChapterDTO is one downloaded chapter
@@ -52,7 +53,9 @@ type LibrarySeriesDTO struct {
 	Name     string              `json:"name"`
 	Chapters []LibraryChapterDTO `json:"chapters"`
 	// Cover is the URL of the first readable chapter's first page, "" without one
-	Cover    string `json:"cover"`
+	Cover string `json:"cover"`
+	// Source is the link its new chapters are looked for at, "" when unknown
+	Source   string `json:"source"`
 	Modified int64  `json:"modified"`
 }
 
@@ -68,6 +71,16 @@ var imageExts = map[string]bool{".jpg": true, ".jpeg": true, ".png": true, ".web
 // from the registry and often lacks webp and avif
 var pageTypes = map[string]string{".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png", ".webp": "image/webp", ".gif": "image/gif", ".avif": "image/avif", ".bmp": "image/bmp"}
 
+// isCover tells a series' cover file (core.SaveCover) from a page
+func isCover(name string) bool {
+	return isImage(name) && strings.HasSuffix(strings.TrimSuffix(name, path.Ext(name)), core.CoverSuffix)
+}
+
+// coverSeries is the series a cover's file name starts with, to compare
+func coverSeries(name string) string {
+	return strings.ToLower(strings.TrimSuffix(strings.TrimSuffix(name, path.Ext(name)), core.CoverSuffix))
+}
+
 func isImage(name string) bool {
 	return imageExts[strings.ToLower(path.Ext(name))]
 }
@@ -80,7 +93,7 @@ func chapterKind(full string, info os.FileInfo) string {
 			return ""
 		}
 		for _, e := range entries {
-			if !e.IsDir() && isImage(e.Name()) {
+			if !e.IsDir() && isImage(e.Name()) && !isCover(e.Name()) {
 				return "folder"
 			}
 		}
@@ -274,8 +287,106 @@ func scanLibrary(root string) (LibraryDTO, error) {
 			lib.Series = append(lib.Series, *s)
 		}
 	}
+	setCovers(root, lib.Series)
 	sort.SliceStable(lib.Series, func(i, j int) bool { return lib.Series[i].Modified > lib.Series[j].Modified })
 	return lib, nil
+}
+
+// setCovers gives each series the cover and the link saved from its site: the ones
+// next to its chapters, or named after it anywhere in the library (files copied
+// loose to a phone). A series without a cover keeps its first page.
+func setCovers(root string, series []LibrarySeriesDTO) {
+	byDir, byName := map[string]string{}, map[string]string{}
+	sourceByDir, sourceByName := map[string]string{}, map[string]string{}
+	var walk func(dir string, depth int)
+	walk = func(dir string, depth int) {
+		entries, _ := os.ReadDir(filepath.Join(root, filepath.FromSlash(dir)))
+		for _, e := range entries {
+			rel := path.Join(dir, e.Name())
+			switch {
+			case e.IsDir() && depth > 0 && !strings.HasPrefix(e.Name(), "."):
+				walk(rel, depth-1)
+			case !e.IsDir() && strings.HasSuffix(e.Name(), core.SourceSuffix):
+				if source := core.ReadSource(filepath.Join(root, filepath.FromSlash(rel))); source != "" {
+					sourceByName[strings.ToLower(strings.TrimSuffix(e.Name(), core.SourceSuffix))] = source
+					if dir != "" {
+						sourceByDir[dir] = source
+					}
+				}
+			case !e.IsDir() && isCover(e.Name()):
+				stamp := ""
+				if info, err := e.Info(); err == nil {
+					stamp = "&v=" + strconv.FormatInt(info.ModTime().Unix(), 36)
+				}
+				u := "/library/cover?c=" + urlQueryEscape(rel) + stamp
+				byName[coverSeries(e.Name())] = u
+				// the root holds many series' files, so there only the name tells
+				if dir != "" {
+					byDir[dir] = u
+				}
+			}
+		}
+	}
+	walk("", 2)
+	for i := range series {
+		s := &series[i]
+		first := s.Chapters[0].Path
+		find := func(byDir, byName map[string]string) string {
+			for _, found := range []string{byDir[path.Dir(first)], byName[strings.ToLower(looseSeriesName(path.Base(first)))], byName[strings.ToLower(s.Name)]} {
+				if found != "" {
+					return found
+				}
+			}
+			return ""
+		}
+		if cover := find(byDir, byName); cover != "" {
+			s.Cover = cover
+		}
+		s.Source = find(sourceByDir, sourceByName)
+	}
+}
+
+// saveMissingCover saves the loaded series' cover and link next to the chapters
+// the library already has of it, for what was downloaded before they were
+func (a *App) saveMissingCover() {
+	defer func() { _ = recover() }()
+	series := a.ctrl.Series()
+	if series == nil {
+		return
+	}
+	root := a.libraryRoot()
+	lib, err := scanLibrary(root)
+	if err != nil {
+		return
+	}
+	name := strings.ToLower(core.SeriesFolderName(series.Title))
+	for _, s := range lib.Series {
+		first := s.Chapters[0].Path
+		if strings.ToLower(s.Name) != name && strings.ToLower(looseSeriesName(path.Base(first))) != name {
+			continue
+		}
+		dir := filepath.Dir(filepath.Join(root, filepath.FromSlash(first)))
+		file, _ := core.SaveCover(series.Site, series.Title, dir, false)
+		if s.Source == "" {
+			_ = core.SaveSource(dir, series.Title, core.SourceURL(series.Site))
+		}
+		if file != "" || s.Source == "" {
+			a.sink.Emit("library", nil)
+		}
+		return
+	}
+}
+
+// serveCover serves /library/cover?c=<file>: covers only, inside the library
+func (l *library) serveCover(w http.ResponseWriter, r *http.Request) {
+	full, err := resolveInRoot(l.root(), r.URL.Query().Get("c"))
+	if err != nil || !isCover(filepath.Base(full)) {
+		http.NotFound(w, r)
+		return
+	}
+	w.Header().Set("Content-Type", pageTypes[strings.ToLower(filepath.Ext(full))])
+	w.Header().Set("Cache-Control", "max-age=3600")
+	http.ServeFile(w, r, full)
 }
 
 // resolveInRoot turns a library path into a file path inside root, refusing
@@ -374,7 +485,7 @@ func (l *library) source(rel string) (*pageSource, error) {
 			return nil, err
 		}
 		for _, e := range entries {
-			if !e.IsDir() && isImage(e.Name()) && !isFillerFile(filepath.Join(full, e.Name())) {
+			if !e.IsDir() && isImage(e.Name()) && !isCover(e.Name()) && !isFillerFile(filepath.Join(full, e.Name())) {
 				s.names = append(s.names, e.Name())
 			}
 		}
@@ -435,6 +546,10 @@ func (l *library) closeAll() {
 
 // ServeHTTP serves /library/page?c=<chapter>&i=<index>
 func (l *library) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	if r.URL.Path == "/library/cover" {
+		l.serveCover(w, r)
+		return
+	}
 	if r.URL.Path != "/library/page" {
 		http.NotFound(w, r)
 		return
@@ -473,11 +588,14 @@ func (l *library) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 }
 
 // saveDir is the folder a series' files are saved in
-func saveDir(outputDir, title string, seriesFolder bool) string {
-	if !seriesFolder || title == "" {
-		return outputDir
+func saveDir(s grabber.Settings, title string) string {
+	switch {
+	case s.SeriesDir != "":
+		return s.SeriesDir
+	case !s.SeriesFolder || title == "":
+		return s.OutputDir
 	}
-	return core.SeriesDir(outputDir, title)
+	return core.SeriesDir(s.OutputDir, title)
 }
 
 // defaultLibraryDir is the library's folder until one is chosen: the download

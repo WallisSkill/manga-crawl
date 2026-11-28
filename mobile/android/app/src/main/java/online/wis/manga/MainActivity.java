@@ -5,11 +5,15 @@ import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.content.ActivityNotFoundException;
 import android.content.ClipData;
+import android.content.BroadcastReceiver;
 import android.content.ClipboardManager;
+import android.content.Context;
+import android.content.IntentFilter;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.graphics.Color;
 import android.net.Uri;
+import android.os.BatteryManager;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Environment;
@@ -28,6 +32,23 @@ import java.io.IOException;
 public class MainActivity extends Activity {
     private static final int STORAGE = 1;
     private WebView web;
+    private String battery = "";
+
+    // the reader shows it in full screen, where the status bar is hidden
+    private final BroadcastReceiver batteryReceiver = new BroadcastReceiver() {
+        @Override
+        public void onReceive(Context context, Intent intent) {
+            int level = intent.getIntExtra(BatteryManager.EXTRA_LEVEL, -1);
+            int scale = intent.getIntExtra(BatteryManager.EXTRA_SCALE, -1);
+            if (level < 0 || scale <= 0) {
+                return;
+            }
+            boolean charging = intent.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) != 0;
+            battery = "window.wisBattery={level:" + (level / (float) scale) + ",charging:" + charging
+                    + "};window.dispatchEvent(new Event('wisbattery'))";
+            web.evaluateJavascript(battery, null);
+        }
+    };
 
     @Override
     protected void onCreate(Bundle state) {
@@ -71,6 +92,11 @@ public class MainActivity extends Activity {
         web.getSettings().setDomStorageEnabled(true);
         web.addJavascriptInterface(new Native(), "WisNative");
         web.setWebViewClient(new WebViewClient() {
+            @Override
+            public void onPageFinished(WebView view, String url) {
+                view.evaluateJavascript(battery, null);
+            }
+
             // only the app's own pages load here, as they can reach WisNative
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
@@ -125,7 +151,14 @@ public class MainActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
+        registerReceiver(batteryReceiver, new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
         Backend.resume();
+    }
+
+    @Override
+    protected void onPause() {
+        unregisterReceiver(batteryReceiver);
+        super.onPause();
     }
 
     @Override

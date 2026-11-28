@@ -31,6 +31,7 @@ type MeTruyenChu struct {
 	once  sync.Once
 	err   error
 	title string
+	cover string
 	first int
 	last  int
 
@@ -131,6 +132,7 @@ func (m *MeTruyenChu) fetchSeries() error {
 		return err
 	}
 	m.title = sanitizeTitle(doc.Find(`h1[itemprop="name"]`).First().Text())
+	m.cover = absoluteURL(meTruyenChuBase, doc.Find(`img[itemprop="image"]`).First().AttrOr("src", ""))
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	listed := false
@@ -160,6 +162,12 @@ func (m *MeTruyenChu) fetchSeries() error {
 func (m *MeTruyenChu) FetchTitle() (string, error) {
 	err := m.load()
 	return m.title, err
+}
+
+// CoverURL returns the series' cover
+func (m *MeTruyenChu) CoverURL() string {
+	_ = m.load()
+	return m.cover
 }
 
 // FetchChapters lists every number between the first and the latest chapters

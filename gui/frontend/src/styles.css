@@ -3088,13 +3088,6 @@ a.version:hover {
 .remote .desktop-only {
   display: none;
 }
-.reader.full.bar .reader-bar {
-  opacity: 1;
-}
-/* an unseen bar takes no taps meant for the page */
-.remote .reader.full:not(.bar) .reader-bar {
-  pointer-events: none;
-}
 .pane-switch {
   display: none;
 }
@@ -3285,4 +3278,255 @@ a.version:hover {
 .remote body {
   overflow: hidden;
   overscroll-behavior: none;
+}
+
+/* ---------- the reader on a phone (PhoneReader.tsx) ---------- */
+
+.reader.phone .reader-body {
+  position: absolute;
+  inset: 0;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
+}
+.reader.phone .reader-strip {
+  padding-top: env(safe-area-inset-top);
+}
+.reader.phone .reader-strip .reader-page {
+  min-height: 120px;
+}
+.reader.phone .reader-single {
+  min-height: 100%;
+  justify-content: center;
+  padding: 0;
+}
+.reader.phone .reader-single .reader-page {
+  max-height: none;
+  touch-action: manipulation;
+}
+.reader.phone .reader-text {
+  padding: calc(env(safe-area-inset-top) + 72px) 20px 0;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+.reader.phone .reader-end {
+  padding-bottom: calc(env(safe-area-inset-bottom) + 170px);
+}
+.ph-top,
+.ph-bottom {
+  position: absolute;
+  left: 0;
+  right: 0;
+  z-index: 3;
+  color: #e9e7e4;
+  background: rgb(16 16 20 / 92%);
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
+  animation: ph-in 160ms var(--ease);
+}
+.ph-top[hidden],
+.ph-bottom[hidden] {
+  display: none;
+}
+.ph-top {
+  top: 0;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: calc(env(safe-area-inset-top) + 4px) calc(env(safe-area-inset-right) + 6px) 4px calc(env(safe-area-inset-left) + 6px);
+  border-bottom: 1px solid #2a2a2f;
+}
+.ph-bottom {
+  bottom: 0;
+  padding: 6px calc(env(safe-area-inset-right) + 10px) calc(env(safe-area-inset-bottom) + 10px) calc(env(safe-area-inset-left) + 10px);
+  border-top: 1px solid #2a2a2f;
+}
+/* a finger needs 44px */
+.ph-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  color: inherit;
+}
+.ph-icon:disabled {
+  opacity: 0.3;
+}
+.ph-icon:active:not(:disabled) {
+  background: #2a2a31;
+}
+.ph-icon[aria-pressed='true'] {
+  background: var(--accent);
+  color: #fff;
+}
+.ph-title {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  text-align: center;
+  line-height: 1.25;
+}
+.ph-title > * {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ph-title strong {
+  font-size: 15px;
+}
+.ph-title span {
+  font-size: 11px;
+  color: #a9a6a1;
+}
+.ph-seek {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.ph-seek input {
+  flex: 1;
+  min-width: 0;
+  height: 44px;
+  margin: 0;
+  accent-color: var(--accent);
+}
+.ph-count {
+  margin: -4px 0 8px;
+  text-align: center;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: #a9a6a1;
+}
+.ph-tools {
+  display: flex;
+  gap: 8px;
+}
+.ph-tools select,
+.ph-tools .btn {
+  min-height: 42px;
+  border: 1px solid #34343b;
+  border-radius: 12px;
+  background: #1f1f25;
+  color: #e9e7e4;
+}
+.ph-tools select {
+  flex: 1;
+  min-width: 0;
+  padding: 0 10px;
+  /* under 16px iOS zooms the page into a focused field */
+  font: inherit;
+  font-size: 16px;
+}
+.ph-tools .btn {
+  flex: none;
+  min-width: 48px;
+  padding: 0 12px;
+  justify-content: center;
+  font-size: 14px;
+}
+.ph-status {
+  position: absolute;
+  left: 50%;
+  bottom: calc(env(safe-area-inset-bottom) + 8px);
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  max-width: calc(100% - 24px);
+  padding: 3px 12px;
+  border-radius: 999px;
+  background: rgb(0 0 0 / 62%);
+  color: #f0eeeb;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  pointer-events: none;
+  transform: translateX(-50%);
+}
+.ph-status-chapter {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ph-progress {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 4;
+  height: 2px;
+  background: var(--accent);
+  transform-origin: 0 50%;
+  pointer-events: none;
+}
+.ph-notice {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 5;
+  padding: 10px 18px;
+  border-radius: 14px;
+  background: rgb(0 0 0 / 78%);
+  color: #fff;
+  font-weight: 600;
+  white-space: nowrap;
+  pointer-events: none;
+  transform: translate(-50%, -50%);
+  animation: ph-in 160ms var(--ease);
+}
+@keyframes ph-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* a library series' own settings, and what its update found */
+.library-source {
+  display: grid;
+  gap: 6px;
+  margin-bottom: 14px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+.library-source label {
+  font-weight: 600;
+}
+.library-source > div {
+  display: flex;
+  gap: 8px;
+}
+.library-source input {
+  flex: 1;
+  min-width: 0;
+  height: 38px;
+  padding: 0 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  color: var(--text);
+  font: inherit;
+  user-select: text;
+  -webkit-user-select: text;
+}
+.remote .library-source input {
+  font-size: 16px;
+}
+.library-source p {
+  margin: 0;
+  font-size: 12px;
+  color: var(--text-3);
+}
+.library-note,
+.library-series .library-error {
+  margin: 0 0 14px;
+  padding: 8px 12px;
+  border-radius: var(--radius-sm);
+}
+.library-note {
+  background: var(--accent-softer);
+  color: var(--accent-text);
 }

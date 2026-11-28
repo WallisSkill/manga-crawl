@@ -21,5 +21,9 @@
   "noVolumes": "el lloc no indica a quin volum pertanyen aquests capítols; indica els volums com a rangs de capítols, p. ex. \"1-7/8-16\"",
   "loadTitle": "No s'ha pogut obtenir el títol de la sèrie: {{reason}}",
   "loadChapters": "No s'ha pogut obtenir la llista de capítols: {{reason}}",
-  "noChapterDownloaded": "no s'ha pogut descarregar cap capítol"
+  "noChapterDownloaded": "no s'ha pogut descarregar cap capítol",
+  "seriesMissing": "la sèrie ja no és a la biblioteca",
+  "sourceUnsupported": "cap lloc compatible en aquest enllaç: {{reason}}",
+  "sourceMismatch": "aquest enllaç és «{{found}}», no «{{series}}»",
+  "sourceMissing": "aquesta sèrie no té enllaç des d'on actualitzar-se"
 }

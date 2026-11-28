@@ -23,7 +23,8 @@ interface RemoteWindow {
   wisBack?: () => boolean;
 }
 
-const w = window as unknown as RemoteWindow;
+// the tests render without a window
+const w = (typeof window === 'undefined' ? {} : window) as unknown as RemoteWindow;
 
 /** Whether this is the phone build */
 export const isRemote = (): boolean => w.wisRemote === true;

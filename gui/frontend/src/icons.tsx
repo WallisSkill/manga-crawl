@@ -191,3 +191,7 @@ export const ChevronIcon = icon(<path d="m9 6 6 6-6 6" />);
 export const BookIcon = icon(
   <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20" />,
 );
+
+export const ExpandIcon = icon(<path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" />);
+
+export const ShrinkIcon = icon(<path d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5" />);

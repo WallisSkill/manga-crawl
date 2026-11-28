@@ -381,7 +381,7 @@ func (a *App) State() State {
 		Summary:            summaryDTO(c.Summary()),
 		Options:            optionsOf(c.Settings()),
 		Prefs:              c.Prefs(),
-		SaveDir:            saveDir(c.Settings().OutputDir, c.Title(), c.Settings().SeriesFolder),
+		SaveDir:            saveDir(c.Settings(), c.Title()),
 		Version:            a.version,
 		ReleaseURL:         releaseURL(a.tag),
 		Update:             updateDTO(c.Update(), a.installed),
@@ -491,7 +491,8 @@ func (a *App) Load(url string) error {
 	if url == "" {
 		return uiErr("errors.enterURL", nil, nil)
 	}
-	if err := a.ctrl.BeginLoad(url); err != nil {
+	// a link typed here downloads into the download folder again
+	if err := a.ctrl.ConfigureLoad(func(s *grabber.Settings) { s.SeriesDir = "" }, url); err != nil {
 		return err
 	}
 	a.finishLoad(url)
@@ -532,6 +533,7 @@ func (a *App) finishLoad(url string) {
 		before := optionsOf(a.ctrl.Settings())
 		// the error is kept by the controller and reported through the state
 		_ = a.ctrl.FinishLoad(url)
+		go a.saveMissingCover()
 		if optionsOf(a.ctrl.Settings()) != before {
 			a.save()
 		}

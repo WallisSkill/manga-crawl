@@ -320,7 +320,16 @@ export function App({ api, initial }: { api: Api; initial?: State }) {
         </main>
       )}
 
-      {place === 'library' && <Library api={api} revision={counts.done} />}
+      {place === 'library' && (
+        <Library
+          api={api}
+          revision={counts.done}
+          onShowDownload={() => {
+            setPane('chapters');
+            setPlace('download');
+          }}
+        />
+      )}
       {settingsOpen && (
         <SettingsDialog
           state={state}

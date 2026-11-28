@@ -50,6 +50,8 @@ export function SetSelected(arg1:number,arg2:boolean):Promise<void>;
 
 export function SetSelectedMany(arg1:Array<number>,arg2:boolean):Promise<void>;
 
+export function SetSeriesSource(arg1:string,arg2:string):Promise<void>;
+
 export function SetSimpleStart(arg1:boolean):Promise<void>;
 
 export function SetSystemLocale(arg1:string):Promise<void>;
@@ -65,5 +67,7 @@ export function Start():Promise<void>;
 export function State():Promise<main.State>;
 
 export function Update():Promise<void>;
+
+export function UpdateSeries(arg1:string):Promise<number>;
 
 export function Version():Promise<string>;

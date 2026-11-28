@@ -47,5 +47,24 @@
   "folder": {
     "change": "Cambiar carpeta…",
     "dialogTitle": "Elige la carpeta de la biblioteca"
+  },
+  "phone": {
+    "enterFull": "Pantalla completa",
+    "exitFull": "Salir de pantalla completa",
+    "fullOn": "Pantalla completa activada",
+    "fullOff": "Pantalla completa desactivada",
+    "seek": "Posición en el capítulo",
+    "battery": "Batería {{percent}}%"
+  },
+  "update": {
+    "button": "Actualizar",
+    "settings": "Ajustes de la serie",
+    "link": "Enlace de la serie",
+    "save": "Guardar",
+    "hint": "El enlace solo se acepta si el título del sitio es el nombre de esta serie. Los capítulos nuevos van a la carpeta de esta serie.",
+    "saved": "Enlace guardado.",
+    "upToDate": "No hay capítulos nuevos.",
+    "showList": "Ver la lista de capítulos",
+    "needsLink": "Esta serie aún no tiene enlace. Pégalo aquí para buscar capítulos nuevos."
   }
 }

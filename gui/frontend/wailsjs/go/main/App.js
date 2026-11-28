@@ -98,6 +98,10 @@ export function SetSelectedMany(arg1, arg2) {
   return window['go']['main']['App']['SetSelectedMany'](arg1, arg2);
 }
 
+export function SetSeriesSource(arg1, arg2) {
+  return window['go']['main']['App']['SetSeriesSource'](arg1, arg2);
+}
+
 export function SetSimpleStart(arg1) {
   return window['go']['main']['App']['SetSimpleStart'](arg1);
 }
@@ -128,6 +132,10 @@ export function State() {
 
 export function Update() {
   return window['go']['main']['App']['Update']();
+}
+
+export function UpdateSeries(arg1) {
+  return window['go']['main']['App']['UpdateSeries'](arg1);
 }
 
 export function Version() {

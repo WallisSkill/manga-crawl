@@ -9,6 +9,7 @@ import { ChapterPanel } from '../ChapterPanel';
 import { DownloadDock } from '../DownloadDock';
 import { Check, SelectField, Segmented, Switch, TextField } from '../fields';
 import { Library } from '../Library';
+import { PhoneControls } from '../PhoneReader';
 import { LogDrawer, StatusBar } from '../LogPanel';
 import { createMockApi, type MockSetup } from '../mock';
 import { OptionsPanel } from '../OptionsPanel';
@@ -249,7 +250,15 @@ function components({ state, chapters, selected, log }: Snapshot): Screen[] {
       }),
     },
     // a static render shows the library's first frame: its bar and the loading state
-    { file: 'Library.tsx', name: 'Library', element: createElement(Library, { api: createMockApi(), revision: 0 }) },
+    {
+      file: 'PhoneReader.tsx',
+      name: 'PhoneControls',
+      element: createElement(PhoneControls, {
+        series: '1', chapter: '1', chapterPath: '1', chapters: [], page: 0, total: 2, full: true, shown: true, hasPrev: false, hasNext: true,
+        onBack: noop, onFull: noop, onPrev: noop, onNext: noop, onChapter: noop, onPage: noop, tools: null,
+      }),
+    },
+    { file: 'Library.tsx', name: 'Library', element: createElement(Library, { api: createMockApi(), revision: 0, onShowDownload: noop }) },
     {
       file: 'fields.tsx',
       name: 'Check',

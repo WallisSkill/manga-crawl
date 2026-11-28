@@ -47,5 +47,24 @@
   "folder": {
     "change": "Canvia la carpeta…",
     "dialogTitle": "Tria la carpeta de la biblioteca"
+  },
+  "phone": {
+    "enterFull": "Pantalla completa",
+    "exitFull": "Surt de la pantalla completa",
+    "fullOn": "Pantalla completa activada",
+    "fullOff": "Pantalla completa desactivada",
+    "seek": "Posició al capítol",
+    "battery": "Bateria {{percent}}%"
+  },
+  "update": {
+    "button": "Actualitza",
+    "settings": "Opcions de la sèrie",
+    "link": "Enllaç de la sèrie",
+    "save": "Desa",
+    "hint": "L'enllaç només s'accepta si el títol del lloc és el nom d'aquesta sèrie. Els capítols nous van a la carpeta d'aquesta sèrie.",
+    "saved": "Enllaç desat.",
+    "upToDate": "No hi ha capítols nous.",
+    "showList": "Mostra la llista de capítols",
+    "needsLink": "Aquesta sèrie encara no té enllaç. Enganxa'l aquí per buscar capítols nous."
   }
 }

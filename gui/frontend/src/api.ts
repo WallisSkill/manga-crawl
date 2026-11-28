@@ -68,6 +68,10 @@ export interface Api {
   chooseLibraryFolder(title: string): Promise<string>;
   /** The URLs of a library chapter's pages, in reading order */
   libraryPages(chapter: string): Promise<string[]>;
+  /** Loads a library series from its link and selects the chapters it lacks; resolves with how many. first is its first chapter's path */
+  updateSeries(first: string): Promise<number>;
+  /** Sets the link a library series is updated from; rejects unless the site's title is its name */
+  setSeriesSource(first: string, link: string): Promise<void>;
   /** A novel's file as plain text */
   libraryText(chapter: string): Promise<LibraryText[]>;
   /** Lets go of the chapters the reader opened, so their files can be moved */
@@ -82,6 +86,8 @@ export interface Api {
   onChapters(cb: (c: Chapter[]) => void): Unsubscribe;
   onSelection(cb: (indices: number[]) => void): Unsubscribe;
   onLog(cb: (lines: LogLine[]) => void): Unsubscribe;
+  /** The library's files changed, as when a cover was saved */
+  onLibrary(cb: () => void): Unsubscribe;
 }
 
 /** Events are registered once each; callbacks are fanned out from a set */
@@ -113,6 +119,7 @@ export function createWailsApi(): Api {
   const chapters = fanOut<Chapter[]>('chapters');
   const selection = fanOut<number[]>('selection');
   const log = fanOut<LogLine[]>('log');
+  const library = fanOut<null>('library');
 
   return {
     // The bindings' types are structurally the same as ours; the cast only
@@ -150,6 +157,8 @@ export function createWailsApi(): Api {
     library: () => app.Library() as unknown as Promise<Library>,
     chooseLibraryFolder: (title) => app.ChooseLibraryFolder(title),
     libraryPages: (chapter) => app.LibraryPages(chapter),
+    updateSeries: (first) => app.UpdateSeries(first),
+    setSeriesSource: (first, link) => app.SetSeriesSource(first, link),
     libraryText: (chapter) => app.LibraryText(chapter) as unknown as Promise<LibraryText[]>,
     libraryClose: () => app.LibraryClose(),
     openSeriesFolder: (chapter) => app.OpenSeriesFolder(chapter),
@@ -159,5 +168,6 @@ export function createWailsApi(): Api {
     onChapters: (cb) => chapters.subscribe(cb),
     onSelection: (cb) => selection.subscribe(cb),
     onLog: (cb) => log.subscribe(cb),
+    onLibrary: (cb) => library.subscribe(cb),
   };
 }

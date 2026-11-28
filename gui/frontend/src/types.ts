@@ -245,6 +245,8 @@ export interface LibrarySeries {
   chapters: LibraryChapter[];
   /** The first page of the first readable chapter, '' without one */
   cover: string;
+  /** The link its new chapters are looked for at, '' when unknown */
+  source: string;
   modified: number;
 }
 

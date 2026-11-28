@@ -6,8 +6,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Api } from './api';
 import { errorMessage } from './format';
-import { BookIcon, ChevronIcon, FolderIcon, RefreshIcon, Spinner } from './icons';
+import { BookIcon, ChevronIcon, FolderIcon, GearIcon, RefreshIcon, Spinner } from './icons';
 import { useI18n } from './i18n/react';
+import { PhoneControls, usePhone } from './PhoneReader';
 import type { Library as LibraryData, LibraryChapter, LibrarySeries, LibraryText } from './types';
 
 type ReadMode = 'scroll' | 'page';
@@ -48,8 +49,11 @@ function saveJSON(key: string, value: unknown) {
 const fileOf = (path: string) => path.split('/').pop() ?? path;
 
 /** A chapter's name without the series' it starts with, which the page already says */
-const shortName = (name: string, series: string) =>
-  name.toLowerCase().startsWith(`${series.toLowerCase()} `) ? name.slice(series.length + 1) : name;
+const shortName = (name: string, series: string) => {
+  if (name.toLowerCase().startsWith(`${series.toLowerCase()} `)) return name.slice(series.length + 1);
+  // a folder of another name: what comes before "12 - Chapter 12" is the title
+  return /^.+? (\d[\d.]* - .+)$/.exec(name)?.[1] ?? name;
+};
 
 /** The progress and finished chapters, kept in step with localStorage */
 function useReading() {
@@ -81,6 +85,12 @@ function useReading() {
 /** A series' cover; a novel has none, so a book stands in when it doesn't load */
 function Cover({ src, size, big }: { src: string; size: number; big?: boolean }) {
   const [failed, setFailed] = useState(false);
+  // another cover gets its own try
+  const [tried, setTried] = useState(src);
+  if (tried !== src) {
+    setTried(src);
+    setFailed(false);
+  }
   return (
     <span className={`library-cover${big ? ' big' : ''}`}>
       {src && !failed ? <img src={src} alt="" loading="lazy" onError={() => setFailed(true)} /> : <BookIcon size={size} />}
@@ -98,7 +108,7 @@ function progressIn(s: LibrarySeries, progress: Record<string, Progress>): Progr
 }
 
 /** revision changes when a download adds a file, which the list then shows */
-export function Library({ api, revision }: { api: Api; revision: number }) {
+export function Library({ api, revision, onShowDownload }: { api: Api; revision: number; onShowDownload: () => void }) {
   const { t } = useI18n();
   const [data, setData] = useState<LibraryData | null>(null);
   const [error, setError] = useState('');
@@ -119,6 +129,7 @@ export function Library({ api, revision }: { api: Api; revision: number }) {
   }, [api, t]);
 
   useEffect(() => refresh(), [refresh, revision]);
+  useEffect(() => api.onLibrary(refresh), [api, refresh]);
   // the reader keeps archives open; closing the library lets their files go
   useEffect(() => () => void api.libraryClose().catch(() => undefined), [api]);
 
@@ -203,12 +214,16 @@ export function Library({ api, revision }: { api: Api; revision: number }) {
 
       {series ? (
         <SeriesView
+          key={series.chapters[0].path}
           series={series}
           progress={progressIn(series, progress)}
           read={read}
           onRead={(c) => open(series, c)}
           onContinue={() => open(series)}
           onToggleRead={markRead}
+          onUpdate={() => api.updateSeries(series.chapters[0].path)}
+          onSource={(link) => api.setSeriesSource(series.chapters[0].path, link).then(refresh)}
+          onShowDownload={onShowDownload}
           onOpenFolder={() => {
             const first = series.chapters[0];
             if (first) api.openSeriesFolder(first.path).catch((e: unknown) => setError(errorMessage(e, t)));
@@ -290,6 +305,9 @@ function SeriesView({
   onRead,
   onContinue,
   onToggleRead,
+  onUpdate,
+  onSource,
+  onShowDownload,
   onOpenFolder,
 }: {
   series: LibrarySeries;
@@ -298,10 +316,44 @@ function SeriesView({
   onRead: (c: LibraryChapter) => void;
   onContinue: () => void;
   onToggleRead: (chapter: string, on: boolean) => void;
+  /** Looks for new chapters; resolves with how many there are */
+  onUpdate: () => Promise<number>;
+  onSource: (link: string) => Promise<void>;
+  onShowDownload: () => void;
   onOpenFolder: () => void;
 }) {
   const { t } = useI18n();
   const [newestFirst, setNewestFirst] = useState(true);
+  const [settings, setSettings] = useState(false);
+  const [link, setLink] = useState(series.source);
+  const [busy, setBusy] = useState<'update' | 'source' | ''>('');
+  const [result, setResult] = useState<{ text: string; failed?: boolean; list?: boolean } | null>(null);
+  const fail = (e: unknown) => setResult({ text: errorMessage(e, t), failed: true });
+  const update = () => {
+    // without a link there's nothing to look at: the settings ask for it
+    if (!series.source) {
+      setSettings(true);
+      setResult({ text: t('library.update.needsLink') });
+      return;
+    }
+    setBusy('update');
+    setResult(null);
+    onUpdate()
+      .then((count) => {
+        if (count > 0) onShowDownload();
+        else setResult({ text: t('library.update.upToDate'), list: true });
+      })
+      .catch(fail)
+      .finally(() => setBusy(''));
+  };
+  const saveSource = () => {
+    setBusy('source');
+    setResult(null);
+    onSource(link)
+      .then(() => setResult({ text: t('library.update.saved') }))
+      .catch(fail)
+      .finally(() => setBusy(''));
+  };
   const chapters = newestFirst ? [...series.chapters].reverse() : series.chapters;
   const current = progress ? series.chapters.find((c) => c.path === progress.chapter) : undefined;
 
@@ -317,6 +369,12 @@ function SeriesView({
               <BookIcon />{' '}
               {current ? t('library.continue', { chapter: current.name }) : t('library.start')}
             </button>
+            <button type="button" className="btn" disabled={busy !== ''} onClick={update}>
+              {busy === 'update' ? <Spinner /> : <RefreshIcon />} {t('library.update.button')}
+            </button>
+            <button type="button" className="btn ghost" aria-expanded={settings} onClick={() => setSettings((v) => !v)}>
+              <GearIcon /> {t('library.update.settings')}
+            </button>
             <button type="button" className="btn ghost desktop-only" onClick={onOpenFolder}>
               <FolderIcon /> {t('library.openFolder')}
             </button>
@@ -326,6 +384,41 @@ function SeriesView({
           </div>
         </div>
       </div>
+      {settings && (
+        <form
+          className="library-source"
+          onSubmit={(e) => {
+            e.preventDefault();
+            saveSource();
+          }}
+        >
+          <label htmlFor="library-source">{t('library.update.link')}</label>
+          <div>
+            <input
+              id="library-source"
+              type="url"
+              value={link}
+              spellCheck={false}
+              autoComplete="off"
+              onChange={(e) => setLink(e.target.value)}
+            />
+            <button type="submit" className="btn primary" disabled={busy !== '' || link.trim() === ''}>
+              {busy === 'source' && <Spinner />} {t('library.update.save')}
+            </button>
+          </div>
+          <p>{t('library.update.hint')}</p>
+        </form>
+      )}
+      {result && (
+        <p className={result.failed ? 'library-error' : 'library-note'} role="status">
+          {result.text}{' '}
+          {result.list && (
+            <button type="button" className="btn small" onClick={onShowDownload}>
+              {t('library.update.showList')}
+            </button>
+          )}
+        </p>
+      )}
       <ul className="library-chapters">
         {chapters.map((c) => (
           <li key={c.path} className={`${read[fileOf(c.path)] ? 'read' : ''}${current?.path === c.path ? ' current' : ''}`}>
@@ -382,10 +475,22 @@ function Reader({
   const [theme, setTheme] = useState<TextTheme>(() => loadJSON<TextTheme>(THEME_KEY, 'dark'));
   const [width, setWidth] = useState(() => loadJSON<number>(WIDTH_KEY, 800));
   const [full, setFull] = useState(false);
-  // in full screen a tap on the pages shows the bar, as a touch can't hover it
-  const [bar, setBar] = useState(false);
+  const phone = usePhone();
+  // the phone's overlays: a tap on the pages shows or hides them
+  const [controls, setControls] = useState(true);
+  // a second tap meant for the full screen button must not close the reader
+  const toggledAt = useRef(0);
+  const toggleFull = useCallback(() => {
+    toggledAt.current = Date.now();
+    setFull((v) => !v);
+  }, []);
+  const close = useCallback(() => {
+    if (Date.now() - toggledAt.current > 500) onClose();
+  }, [onClose]);
   const scroller = useRef<HTMLDivElement>(null);
   const restored = useRef(false);
+  // a finger on the pages, as against a jump made by the slider
+  const dragging = useRef(false);
   // the callbacks change on every render of the library, the effects below must not
   const report = useRef({ onProgress, onFinished });
   report.current = { onProgress, onFinished };
@@ -442,6 +547,8 @@ function Reader({
     if (!pages || restored.current) return;
     restored.current = true;
     pin.current = mode === 'scroll' && startPage > 0 ? startPage : -1;
+    // the scroller is the last chapter's, so a chapter opened at its start goes there
+    if (pin.current < 0) scroller.current?.scrollTo(0, 0);
     holdPin();
   }, [pages, mode, startPage, holdPin]);
   useEffect(() => {
@@ -457,8 +564,12 @@ function Reader({
   useEffect(() => {
     if (mode !== 'scroll' || !pages || !scroller.current) return;
     const root = scroller.current;
+    let last = root.scrollTop;
     const onScroll = () => {
       if (pin.current >= 0) return;
+      // reading on hides the phone's overlays
+      if (root.scrollTop - last > 24 && dragging.current) setControls(false);
+      last = root.scrollTop;
       const imgs = root.querySelectorAll<HTMLElement>('.reader-page');
       const line = root.getBoundingClientRect().top + root.clientHeight / 3;
       // they're in order, and a novel has thousands: search by halves
@@ -494,11 +605,16 @@ function Reader({
         if (prev) onOpen(prev.path, 0);
         return;
       }
+      dragging.current = false;
       setPage(n);
-      if (mode === 'scroll') scroller.current?.querySelectorAll<HTMLElement>('.reader-page')[n]?.scrollIntoView();
+      // pinned, as the images it jumps over load and move it
+      if (mode === 'scroll') {
+        pin.current = n;
+        holdPin();
+      }
       else scroller.current?.scrollTo(0, 0);
     },
-    [pages, next, prev, mode, onOpen],
+    [pages, next, prev, mode, onOpen, holdPin],
   );
 
   useEffect(() => {
@@ -525,8 +641,59 @@ function Reader({
 
   const total = pages?.length ?? 0;
 
+  // what depends on what is read: the text's look, or how the pages turn
+  const tools = text ? (
+          <>
+            <button
+              type="button"
+              className="btn ghost small"
+              onClick={() => setTheme((v) => TEXT_THEMES[(TEXT_THEMES.indexOf(v) + 1) % TEXT_THEMES.length])}
+              title={t('library.reader.themeHint')}
+            >
+              {theme === 'dark' ? t('library.reader.theme.dark') : theme === 'light' ? t('library.reader.theme.light') : t('library.reader.theme.sepia')}
+            </button>
+            <button type="button" className="btn ghost small" onClick={() => setFont((f) => Math.max(12, f - 1))} aria-label={t('library.reader.smaller')} title={t('library.reader.smaller')}>
+              A−
+            </button>
+            <button type="button" className="btn ghost small" onClick={() => setFont((f) => Math.min(40, f + 1))} aria-label={t('library.reader.larger')} title={t('library.reader.larger')}>
+              A+
+            </button>
+          </>
+        ) : (
+          <button
+            type="button"
+            className="btn ghost small"
+            onClick={() => setMode((m) => (m === 'scroll' ? 'page' : 'scroll'))}
+            title={t('library.reader.modeHint')}
+          >
+            {mode === 'scroll' ? t('library.reader.scroll') : t('library.reader.paged')}
+          </button>
+        );
+
   return (
-    <div className={`reader${full ? ' full' : ''}${bar ? ' bar' : ''}${text ? ` text ${theme}` : ''}`} role="dialog" aria-modal="true" aria-label={chapter?.name ?? series.name}>
+    <div className={`reader${full ? ' full' : ''}${phone ? ' phone' : ''}${text ? ` text ${theme}` : ''}`} role="dialog" aria-modal="true" aria-label={chapter?.name ?? series.name}>
+      {phone && (
+        <PhoneControls
+          series={series.name}
+          chapter={shortName(chapter?.name ?? '', series.name)}
+          chapterPath={chapterPath}
+          chapters={readable.map((c) => ({ path: c.path, name: shortName(c.name, series.name) }))}
+          page={page}
+          total={total}
+          full={full}
+          shown={controls}
+          hasPrev={prev !== undefined}
+          hasNext={next !== undefined}
+          onBack={close}
+          onFull={toggleFull}
+          onPrev={() => prev && onOpen(prev.path, 0)}
+          onNext={() => next && onOpen(next.path, 0)}
+          onChapter={(path) => onOpen(path, 0)}
+          onPage={goto}
+          tools={tools}
+        />
+      )}
+      {!phone && (
       <header className="reader-bar">
         <button type="button" className="btn ghost" onClick={onClose}>
           <ChevronIcon className="flip-x" /> {t('library.back')}
@@ -553,33 +720,7 @@ function Reader({
           {t('library.reader.next')}
         </button>
         <span className="reader-sep" />
-        {text ? (
-          <>
-            <button
-              type="button"
-              className="btn ghost small"
-              onClick={() => setTheme((v) => TEXT_THEMES[(TEXT_THEMES.indexOf(v) + 1) % TEXT_THEMES.length])}
-              title={t('library.reader.themeHint')}
-            >
-              {theme === 'dark' ? t('library.reader.theme.dark') : theme === 'light' ? t('library.reader.theme.light') : t('library.reader.theme.sepia')}
-            </button>
-            <button type="button" className="btn ghost small" onClick={() => setFont((f) => Math.max(12, f - 1))} aria-label={t('library.reader.smaller')} title={t('library.reader.smaller')}>
-              A−
-            </button>
-            <button type="button" className="btn ghost small" onClick={() => setFont((f) => Math.min(40, f + 1))} aria-label={t('library.reader.larger')} title={t('library.reader.larger')}>
-              A+
-            </button>
-          </>
-        ) : (
-          <button
-            type="button"
-            className="btn ghost small"
-            onClick={() => setMode((m) => (m === 'scroll' ? 'page' : 'scroll'))}
-            title={t('library.reader.modeHint')}
-          >
-            {mode === 'scroll' ? t('library.reader.scroll') : t('library.reader.paged')}
-          </button>
-        )}
+        {tools}
         <button type="button" className="btn ghost small" onClick={() => setWidth((w) => Math.max(400, w - 100))} aria-label={t('library.reader.narrower')} title={t('library.reader.narrower')}>
           −
         </button>
@@ -589,21 +730,24 @@ function Reader({
         <button
           type="button"
           className="btn ghost small"
-          onClick={() => setFull((v) => !v)}
+          onClick={toggleFull}
           title={full ? t('library.reader.exitFullscreen') : t('library.reader.fullscreen')}
         >
           {full ? t('library.reader.exitFullscreen') : t('library.reader.fullscreen')}
         </button>
         <span className="reader-count">{total > 0 ? `${page + 1} / ${total}` : ''}</span>
       </header>
-      {full && total > 0 && <span className="reader-float-count">{`${page + 1} / ${total}`}</span>}
+      )}
+      {full && !phone && total > 0 && <span className="reader-float-count">{`${page + 1} / ${total}`}</span>}
 
       <div
         className="reader-body"
         ref={scroller}
         onClick={(e) => {
-          if (full && mode === 'scroll' && !(e.target as HTMLElement).closest('button')) setBar((v) => !v);
+          if (phone && mode === 'scroll' && !(e.target as HTMLElement).closest('button')) setControls((v) => !v);
         }}
+        onTouchStart={() => (dragging.current = true)}
+        onWheel={() => (dragging.current = true)}
       >
         {error && <p className="library-error">{error}</p>}
         {!pages && !error && (
@@ -612,7 +756,7 @@ function Reader({
           </div>
         )}
         {pages && text && (
-          <div className="reader-text" style={{ maxWidth: width, fontSize: font }}>
+          <div className="reader-text" style={{ maxWidth: phone ? undefined : width, fontSize: font }}>
             {text.map((s, i) => (
               <section key={i}>
                 <h2 className="reader-page">{s.title}</h2>
@@ -627,7 +771,7 @@ function Reader({
           </div>
         )}
         {pages && !text && mode === 'scroll' && (
-          <div className="reader-strip" style={{ maxWidth: width }}>
+          <div className="reader-strip" style={{ maxWidth: phone ? undefined : width }}>
             {pages.map((src, i) => (
               <img key={src} className="reader-page" src={src} alt={t('library.reader.page', { n: i + 1 })} loading={Math.abs(i - startPage) < 4 ? 'eager' : 'lazy'} onLoad={holdPin} />
             ))}
@@ -635,14 +779,17 @@ function Reader({
           </div>
         )}
         {pages && mode === 'page' && (
-          <div className="reader-single" style={{ maxWidth: width }}>
+          <div className="reader-single" style={{ maxWidth: phone ? undefined : width }}>
             <img
               className="reader-page"
               src={pages[Math.min(page, total - 1)]}
               alt={t('library.reader.page', { n: page + 1 })}
               onClick={(e) => {
                 const rect = (e.target as HTMLElement).getBoundingClientRect();
-                goto(e.clientX - rect.left < rect.width / 3 ? page - 1 : page + 1);
+                const x = (e.clientX - rect.left) / rect.width;
+                // a phone's middle third is for the overlays
+                if (phone && x > 1 / 3 && x < 2 / 3) setControls((v) => !v);
+                else goto(x < 1 / 3 ? page - 1 : page + 1);
               }}
             />
             {/* the next page loads while this one is read */}

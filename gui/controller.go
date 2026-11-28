@@ -1039,6 +1039,13 @@ func (c *Controller) Title() string {
 	return c.series.Title
 }
 
+// Series is the loaded series, nil without one
+func (c *Controller) Series() *core.Series {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.series
+}
+
 // Chapters returns the loaded chapter list, sorted by number. The list is
 // never modified after Load, so the slice is shared with the caller.
 func (c *Controller) Chapters() grabber.Filterables {
@@ -1416,7 +1423,7 @@ func (c *Controller) run(ctx context.Context, series *core.Series, settings *gra
 	}()
 
 	s := &Summary{
-		Dir:      saveDir(settings.OutputDir, series.Title, settings.SeriesFolder),
+		Dir:      saveDir(*settings, series.Title),
 		Bundled:  c.bundle != nil,
 		Saved:    c.stats.saved,
 		Volumes:  c.stats.volumes,

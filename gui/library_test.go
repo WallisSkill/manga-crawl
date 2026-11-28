@@ -150,3 +150,39 @@ func TestScanLibraryReadsNestedSeries(t *testing.T) {
 		t.Errorf("library of the download folder = %s", dir)
 	}
 }
+
+func TestLibraryCovers(t *testing.T) {
+	root := t.TempDir()
+	writeCBZ(t, filepath.Join(root, "my folder", "Comic, A 1 - Chapter 1.cbz"), "000.jpg")
+	os.WriteFile(filepath.Join(root, "my folder", "Comic, A - cover.jpg"), []byte("cover-a"), 0o644)
+	writeCBZ(t, filepath.Join(root, "Novel 1 - Chapter 1.epub"), "x")
+	os.WriteFile(filepath.Join(root, "Novel - cover.png"), []byte("cover-n"), 0o644)
+	writeCBZ(t, filepath.Join(root, "Plain", "Plain 1 - Chapter 1.cbz"), "000.jpg")
+	os.WriteFile(filepath.Join(root, "secret.jpg"), []byte("secret"), 0o644)
+
+	lib, err := scanLibrary(root)
+	if err != nil || len(lib.Series) != 3 {
+		t.Fatalf("%v, %v", lib.Series, err)
+	}
+	l := newLibrary(func() string { return root })
+	defer l.closeAll()
+	get := func(u string) (int, string) {
+		rec := httptest.NewRecorder()
+		l.ServeHTTP(rec, httptest.NewRequest("GET", u, nil))
+		return rec.Code, rec.Body.String()
+	}
+	want := map[string]string{"my folder": "cover-a", "Novel": "cover-n", "Plain": "img:000.jpg"}
+	for _, s := range lib.Series {
+		if len(s.Chapters) != 1 {
+			t.Errorf("%s has %d chapters: a cover was listed", s.Name, len(s.Chapters))
+		}
+		if _, body := get(s.Cover); body != want[s.Name] {
+			t.Errorf("%s: cover %s gave %q", s.Name, s.Cover, body)
+		}
+	}
+	for _, c := range []string{"secret.jpg", "../x - cover.jpg"} {
+		if code, _ := get("/library/cover?c=" + urlQueryEscape(c)); code != 404 {
+			t.Errorf("%s was served (%d)", c, code)
+		}
+	}
+}

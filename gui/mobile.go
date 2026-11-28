@@ -172,7 +172,7 @@ func (m *mobileServer) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		m.serveCall(w, r)
 	case "/api/events":
 		m.serveEvents(w, r)
-	case "/library/page":
+	case "/library/page", "/library/cover":
 		m.app.lib.ServeHTTP(w, r)
 	default:
 		m.assets.ServeHTTP(w, r)

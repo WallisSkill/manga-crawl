@@ -27,6 +27,11 @@ final class WebController: UIViewController, WKNavigationDelegate, WKScriptMessa
         web.scrollView.bounces = false
         view.addSubview(web)
 
+        UIDevice.current.isBatteryMonitoringEnabled = true
+        for name in [UIDevice.batteryLevelDidChangeNotification, UIDevice.batteryStateDidChangeNotification] {
+            NotificationCenter.default.addObserver(self, selector: #selector(reportBattery), name: name, object: nil)
+        }
+
         let files = FileManager.default
         let data = files.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
         let downloads = files.urls(for: .documentDirectory, in: .userDomainMask)[0]
@@ -55,6 +60,19 @@ final class WebController: UIViewController, WKNavigationDelegate, WKScriptMessa
         }
         browse(url)
         decisionHandler(.cancel)
+    }
+
+    func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+        reportBattery()
+    }
+
+    // the reader shows it in full screen, where the status bar is hidden
+    @objc private func reportBattery() {
+        let device = UIDevice.current
+        guard device.batteryLevel >= 0 else { return }
+        let charging = device.batteryState == .charging || device.batteryState == .full
+        web.evaluateJavaScript(
+            "window.wisBattery={level:\(device.batteryLevel),charging:\(charging)};window.dispatchEvent(new Event('wisbattery'))")
     }
 
     // iOS ends the page's process of an app left in the background for long

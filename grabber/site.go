@@ -33,6 +33,9 @@ type Settings struct {
 	// SeriesFolder saves the files in a folder named after the series, inside
 	// the output directory, so each series keeps its chapters together
 	SeriesFolder bool
+	// SeriesDir, when set, is the folder the files go in, whatever the output
+	// directory: the app's library sets it to add to a series it already holds
+	SeriesDir string
 	// MaxConcurrency determines max download concurrency
 	MaxConcurrency MaxConcurrency
 	// Language is the preferred language for downloading chapters
@@ -313,6 +316,9 @@ func pageLanguage(doc *goquery.Document) string {
 }
 
 // BaseUrl returns the base url of the site
+// SourceURL is the URL the site was opened with, or the series' it resolved it to
+func (g Grabber) SourceURL() string { return g.URL }
+
 func (g Grabber) BaseUrl() string {
 	u, _ := url.Parse(g.URL)
 	return u.Scheme + "://" + u.Host

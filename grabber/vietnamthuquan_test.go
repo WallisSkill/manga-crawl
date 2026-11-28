@@ -11,7 +11,7 @@ import (
 
 func TestVietNamThuQuan(t *testing.T) {
 	page := func(n int) string {
-		return fmt.Sprintf(`<h1 class="vntq-reader-title">A Book</h1><div class="chuongso_a"> Chương %d </div><div class="tuahoi_a">Name</div>
+		return fmt.Sprintf(`<img id="vntqCoverImg" src="/covers/a%%20b.jpg"><h1 class="vntq-reader-title">A Book</h1><div class="chuongso_a"> Chương %d </div><div class="tuahoi_a">Name</div>
 <h1 class="vntq-reader-title">❊ ❊ ❊</h1><div class="vntq-text-content" id="vntqTextContent"><p>One %d. </p><p class="vntq-separator">...</p><p>Two</p></div>
 <h3>Mục lục (250 chương)</h3><a class="vntq-toc-item" href="/TacPham/a-book-1/chuong-100">c</a>`, n, n)
 	}
@@ -35,6 +35,9 @@ func TestVietNamThuQuan(t *testing.T) {
 	}
 	if title, err := v.FetchTitle(); err != nil || title != "A Book (VNTQ)" {
 		t.Fatalf("title = %q, %v", title, err)
+	}
+	if got := v.CoverURL(); got != srv.URL+"/covers/a%20b.jpg" {
+		t.Errorf("cover = %q", got)
 	}
 	chapters, errs := v.FetchChapters()
 	if len(errs) > 0 || len(chapters) != 250 {

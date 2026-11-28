@@ -172,6 +172,7 @@ export namespace main {
 	    name: string;
 	    chapters: LibraryChapterDTO[];
 	    cover: string;
+	    source: string;
 	    modified: number;
 	
 	    static createFrom(source: any = {}) {
@@ -183,6 +184,7 @@ export namespace main {
 	        this.name = source["name"];
 	        this.chapters = this.convertValues(source["chapters"], LibraryChapterDTO);
 	        this.cover = source["cover"];
+	        this.source = source["source"];
 	        this.modified = source["modified"];
 	    }
 	

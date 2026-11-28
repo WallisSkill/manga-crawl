@@ -34,6 +34,7 @@ var plainHTMLSelectors = []SiteSelector{
 	// placeholder.jpg (the real pages show loading.svg), which is left out.
 	{
 		Title:      `h1[itemprop="name"]`,
+		Cover:      `img[itemprop="image"]`,
 		Rows:       "#chapter-list .reading-list .item .item-name a",
 		Image:      `.reading-content .inner img.lazy:not([src$="placeholder.jpg"])`,
 		SeriesLink: `ul.breadcrumb li:nth-child(2) a`,
@@ -683,6 +684,8 @@ func NewPlainHTML(g *Grabber) *PlainHTML {
 
 type SiteSelector struct {
 	Title        string
+	// Cover is the series' cover <img> on its page, saved for the app's library
+	Cover string
 	Rows         string
 	Link         string
 	Chapter      string
@@ -995,6 +998,14 @@ func (m PlainHTML) FetchTitle() (string, error) {
 		return t, nil
 	}
 	return m.urlTitle()
+}
+
+// CoverURL returns the series' cover, for the sites whose selector names it
+func (m PlainHTML) CoverURL() string {
+	if m.site.Cover == "" || m.doc == nil {
+		return ""
+	}
+	return absoluteURL(m.URL, m.doc.Find(m.site.Cover).First().AttrOr("src", ""))
 }
 
 // pageTitle returns the title the page gives itself: the Title selector's text,

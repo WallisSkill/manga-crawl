@@ -1339,8 +1339,8 @@ export function createMockApi(setup: Scenario | Partial<MockSetup> = 'empty'): A
       return {
         root: options.outputDir,
         series: [
-          { name: 'One Piece', chapters, cover: page('1'), modified: 3 },
-          { name: 'Novel', chapters: novel, cover: 'missing.png', modified: 2 },
+          { name: 'One Piece', chapters, cover: page('1'), source: 'https://example.com/one-piece', modified: 3 },
+          { name: 'Novel', chapters: novel, cover: 'missing.png', source: '', modified: 2 },
         ],
       };
     },
@@ -1355,6 +1355,11 @@ export function createMockApi(setup: Scenario | Partial<MockSetup> = 'empty'): A
     async chooseLibraryFolder() {
       return '';
     },
+    async updateSeries() {
+      return 2;
+    },
+    async setSeriesSource() {},
+    onLibrary: () => () => {},
     async libraryClose() {},
     async openSeriesFolder() {},
     setFullscreen(on) {

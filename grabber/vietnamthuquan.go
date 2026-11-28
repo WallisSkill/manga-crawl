@@ -22,6 +22,7 @@ type VietNamThuQuan struct {
 	once  sync.Once
 	err   error
 	title string
+	cover string
 	count int
 }
 
@@ -101,6 +102,7 @@ func (v *VietNamThuQuan) fetchBook() error {
 	// other sites carry the same novels in other translations: the name keeps
 	// this one's files in a folder of their own
 	v.title = title + " (VNTQ)"
+	v.cover = absoluteURL(vietNamThuQuanBase, doc.Find("#vntqCoverImg").First().AttrOr("src", ""))
 	if match := vietNamThuQuanCountRe.FindStringSubmatch(body); match != nil {
 		v.count, _ = strconv.Atoi(match[1])
 	}
@@ -119,6 +121,12 @@ func (v *VietNamThuQuan) fetchBook() error {
 func (v *VietNamThuQuan) FetchTitle() (string, error) {
 	err := v.load()
 	return v.title, err
+}
+
+// CoverURL returns the book's cover
+func (v *VietNamThuQuan) CoverURL() string {
+	_ = v.load()
+	return v.cover
 }
 
 // FetchChapters lists the book's chapters, by number
