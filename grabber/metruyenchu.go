@@ -296,7 +296,7 @@ func novelParagraphs(content *goquery.Selection) (string, error) {
 	var paragraphs []string
 	for _, line := range strings.Split(content.Text(), "\n") {
 		if line = strings.TrimSpace(novelBlankRe.ReplaceAllString(line, " ")); line != "" {
-			paragraphs = append(paragraphs, line)
+			paragraphs = append(paragraphs, JoinSplitVietnamese(line))
 		}
 	}
 	if len(paragraphs) == 0 {

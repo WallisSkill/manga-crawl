@@ -4,7 +4,7 @@ Tải và đọc truyện tranh, truyện chữ trên Windows, Android và iOS.
 
 WiSManga là bản sửa đổi của [manga-downloader](https://github.com/elboletaire/manga-downloader) của Òscar Casajuana Alonso, giữ nguyên giấy phép [AGPL-3.0](LICENSE). Các thay đổi chính:
 
-- Thêm site truyenqq.com.vn (truyện tranh) và metruyenchu.com.vn, vietnamthuquan.eu (truyện chữ, ra EPUB hoặc TXT).
+- Thêm site truyenqq.com.vn (truyện tranh) và metruyenchu.com.vn, vietnamthuquan.eu, truyendich.fit (truyện chữ, ra EPUB hoặc TXT; chữ bị tách rời được ghép lại).
 - Thư viện và trình đọc trong app, mỗi truyện một thư mục.
 - Bản Android và iOS (`mobile/`, `gui/mobile*.go`), build bằng GitHub Actions.
 - Tên, logo và intro riêng.

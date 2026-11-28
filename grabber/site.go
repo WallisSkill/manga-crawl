@@ -236,6 +236,7 @@ func (g *Grabber) IdentifySite() (Site, []error) {
 		NewLelScans(g),
 		NewMeTruyenChu(g),
 		NewVietNamThuQuan(g),
+		NewTruyenDich(g),
 		NewPornhwareader(g),
 		// Platforms recognised by their markup, ahead of PlainHTML so its loose
 		// selectors can't claim a clone. They share one fetch of the page

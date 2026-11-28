@@ -290,7 +290,7 @@ function SeriesGrid({
               {t('library.chapters', { count: s.chapters.length })}
               {done > 0 && ` · ${t('library.readCount', { count: done })}`}
             </span>
-            {current && <span className="library-card-resume">{t('library.resumeAt', { chapter: current.name })}</span>}
+            {current && <span className="library-card-resume">{t('library.resumeAt', { chapter: shortName(current.name, s.name) })}</span>}
           </button>
         );
       })}
@@ -366,17 +366,19 @@ function SeriesView({
           <p>{t('library.chapters', { count: series.chapters.length })}</p>
           <div className="library-actions">
             <button type="button" className="btn primary" onClick={onContinue}>
-              <BookIcon />{' '}
-              {current ? t('library.continue', { chapter: current.name }) : t('library.start')}
+              <BookIcon />
+              <span className="btn-label">
+                {current ? t('library.continue', { chapter: shortName(current.name, series.name) }) : t('library.start')}
+              </span>
             </button>
             <button type="button" className="btn" disabled={busy !== ''} onClick={update}>
-              {busy === 'update' ? <Spinner /> : <RefreshIcon />} {t('library.update.button')}
+              {busy === 'update' ? <Spinner /> : <RefreshIcon />} <span className="btn-label">{t('library.update.button')}</span>
             </button>
             <button type="button" className="btn ghost" aria-expanded={settings} onClick={() => setSettings((v) => !v)}>
-              <GearIcon /> {t('library.update.settings')}
+              <GearIcon /> <span className="btn-label">{t('library.update.settings')}</span>
             </button>
             <button type="button" className="btn ghost desktop-only" onClick={onOpenFolder}>
-              <FolderIcon /> {t('library.openFolder')}
+              <FolderIcon /> <span className="btn-label">{t('library.openFolder')}</span>
             </button>
             <button type="button" className="btn ghost" onClick={() => setNewestFirst((v) => !v)}>
               {newestFirst ? t('library.sort.newest') : t('library.sort.oldest')}
@@ -817,7 +819,7 @@ function ChapterEnd({
       <p>{t('library.reader.end')}</p>
       {next ? (
         <button type="button" className="btn primary big" onClick={onNext}>
-          {t('library.reader.nextNamed', { chapter: shortName(next.name, series) })} <ChevronIcon />
+          <span className="btn-label">{t('library.reader.nextNamed', { chapter: shortName(next.name, series) })}</span> <ChevronIcon />
         </button>
       ) : (
         <>
