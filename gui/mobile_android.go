@@ -20,14 +20,14 @@ func goString(env *C.JNIEnv, s C.jstring) string {
 }
 
 //export Java_online_wis_manga_Backend_start
-func Java_online_wis_manga_Backend_start(env *C.JNIEnv, _ C.jclass, data, downloads C.jstring) C.jstring {
+func Java_online_wis_manga_Backend_start(env *C.JNIEnv, cls C.jclass, data, downloads C.jstring) C.jstring {
 	url := C.CString(startMobile(goString(env, data), goString(env, downloads), mobileAddr))
 	defer C.free(unsafe.Pointer(url))
 	return C.wisString(env, url)
 }
 
 //export Java_online_wis_manga_Backend_resume
-func Java_online_wis_manga_Backend_resume(_ *C.JNIEnv, _ C.jclass) {
+func Java_online_wis_manga_Backend_resume(env *C.JNIEnv, cls C.jclass) {
 	resumeMobile()
 }
 
