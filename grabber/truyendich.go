@@ -8,6 +8,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"time"
 
 	"github.com/PuerkitoBio/goquery"
 	"github.com/elboletaire/manga-downloader/browser"
@@ -48,6 +49,36 @@ const truyenDichContentSelector = "#original-content-tab"
 // truyenDichRender renders a chapter page in a browser and returns its HTML; a
 // var so the test can serve stub HTML without a browser
 var truyenDichRender = browser.GetHTML
+
+// truyenDichTimeout bounds a chapter render. It's well over the site's 2-minute
+// /cooldown ("đi quá nhanh") page, which counts down and then redirects back to
+// the chapter: a timeout this long rides that out in the headless browser,
+// rather than timing out at the 30s default and popping a visible window.
+const truyenDichTimeout = 150 * time.Second
+
+// truyenDich chapters are spaced by this interval, shared across the download's
+// goroutines, so a run stays under the /cooldown rate trigger. When one still
+// fires, truyenDichTimeout waits it out.
+var (
+	truyenDichInterval = 4 * time.Second
+	truyenDichMu       sync.Mutex
+	truyenDichNext     time.Time
+)
+
+// truyenDichPace blocks until this host's next render slot
+func truyenDichPace() {
+	truyenDichMu.Lock()
+	now := time.Now()
+	at := truyenDichNext
+	if at.Before(now) {
+		at = now
+	}
+	truyenDichNext = at.Add(truyenDichInterval)
+	truyenDichMu.Unlock()
+	if d := time.Until(at); d > 0 {
+		time.Sleep(d)
+	}
+}
 
 func NewTruyenDich(g *Grabber) *TruyenDich {
 	return &TruyenDich{Grabber: g}
@@ -162,7 +193,9 @@ func (d *TruyenDich) FetchChapter(f Filterable) (*Chapter, error) {
 	// (a plain HTTP client is sent to /forbidden), so render the chapter in one
 	// and read the text from the DOM once #original-content-tab is in. GetHTML
 	// starts a headless browser and reopens a visible one if a check shows.
-	body, err := truyenDichRender(series+"/chuong-"+n, truyenDichContentSelector, 0)
+	// Pace the renders and allow time to ride out the /cooldown page.
+	truyenDichPace()
+	body, err := truyenDichRender(series+"/chuong-"+n, truyenDichContentSelector, truyenDichTimeout)
 	if err != nil {
 		return nil, err
 	}
