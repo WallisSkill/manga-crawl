@@ -50,17 +50,18 @@ const truyenDichContentSelector = "#original-content-tab"
 // var so the test can serve stub HTML without a browser
 var truyenDichRender = browser.GetHTML
 
-// truyenDichTimeout bounds a chapter render. It's well over the site's 2-minute
-// /cooldown ("đi quá nhanh") page, which counts down and then redirects back to
-// the chapter: a timeout this long rides that out in the headless browser,
-// rather than timing out at the 30s default and popping a visible window.
-const truyenDichTimeout = 150 * time.Second
+// truyenDichTimeout bounds a chapter render. The site's /cooldown ("đi quá
+// nhanh") page counts down and then redirects back to the chapter, and its wait
+// grows (2, then 3 minutes) the more it fires; a timeout this long rides even an
+// escalated one out in the headless browser, rather than timing out and popping
+// a visible window.
+const truyenDichTimeout = 280 * time.Second
 
 // truyenDich chapters are spaced by this interval, shared across the download's
-// goroutines, so a run stays under the /cooldown rate trigger. When one still
-// fires, truyenDichTimeout waits it out.
+// goroutines, so a run stays under the /cooldown rate trigger. A slower pace
+// trips it far less often; when one still fires, truyenDichTimeout waits it out.
 var (
-	truyenDichInterval = 4 * time.Second
+	truyenDichInterval = 8 * time.Second
 	truyenDichMu       sync.Mutex
 	truyenDichNext     time.Time
 )
