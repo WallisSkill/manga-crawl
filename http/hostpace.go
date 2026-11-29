@@ -21,6 +21,13 @@ type hostPace struct {
 	rateLimitAttempts int
 	rateLimitDelay    time.Duration
 
+	// blockPath, when set, is a path the site redirects to instead of
+	// answering a 429 when it wants a request to slow down (truyendich.fit
+	// 307s an over-eager reader to /forbidden). Landing on it is treated as a
+	// 429 so the same backoff-and-retry applies, rather than silently
+	// following the redirect to an empty page and failing the chapter.
+	blockPath string
+
 	mu   sync.Mutex
 	next time.Time
 }
@@ -39,7 +46,7 @@ var pacedHosts = map[string]*hostPace{
 	// every chapter is a page load; 12 of 12 answered at this pace
 	// unmeasured: a polite pace for a library that serves one page per chapter
 	"vietnamthuquan.eu":  {interval: time.Second, rateLimitAttempts: 8, rateLimitDelay: 20 * time.Second},
-	"truyendich.fit":     {interval: time.Second, rateLimitAttempts: 8, rateLimitDelay: 20 * time.Second},
+	"truyendich.fit":     {interval: time.Second, rateLimitAttempts: 8, rateLimitDelay: 20 * time.Second, blockPath: "/forbidden"},
 	"metruyenchu.com.vn": {interval: time.Second, rateLimitAttempts: 8, rateLimitDelay: 20 * time.Second},
 }
 

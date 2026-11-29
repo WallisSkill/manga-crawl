@@ -59,6 +59,10 @@ func (r RequestParams) GetReferer() string {
 	return r.Referer
 }
 
+// errBlocked is returned by CheckRedirect when a paced host redirects to its
+// blockPath; doRequest turns it into a 429 so the backoff-and-retry applies.
+var errBlocked = errors.New("redirected to block path")
+
 // userAgent is sent with every request: some sites block Go's default
 // "Go-http-client" user agent with a 403/500
 const userAgent = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36"
@@ -262,6 +266,22 @@ func doRequest(t string, params Params) (body io.ReadCloser, header http.Header,
 	}
 	client := &http.Client{Transport: tr}
 
+	// a paced host with a blockPath (e.g. truyendich.fit's /forbidden) 307s an
+	// over-eager request there instead of answering 429. Stop before following
+	// that redirect so it surfaces as a rate limit, not an empty 200 page.
+	if pace := paceFor(params.GetURL()); pace != nil && pace.blockPath != "" {
+		blockPath := pace.blockPath
+		client.CheckRedirect = func(req *http.Request, via []*http.Request) error {
+			if req.URL.Path == blockPath {
+				return errBlocked
+			}
+			if len(via) >= 10 {
+				return errors.New("stopped after 10 redirects")
+			}
+			return nil
+		}
+	}
+
 	rp, _ := params.(RequestParams)
 
 	var reqBody io.Reader
@@ -307,6 +327,17 @@ func doRequest(t string, params Params) (body io.ReadCloser, header http.Header,
 
 	resp, err := client.Do(req)
 	if err != nil {
+		// the host redirected us to its block path: treat it as the rate
+		// limit it stands in for, so the pace backs off and retries instead
+		// of failing. client.Do hands back the redirect response here; drain
+		// and close it so the connection can be reused.
+		if errors.Is(err, errBlocked) {
+			if resp != nil {
+				io.Copy(io.Discard, io.LimitReader(resp.Body, 4<<10))
+				resp.Body.Close()
+			}
+			return nil, nil, 0, true, &StatusError{Code: http.StatusTooManyRequests}
+		}
 		// transport-level failures (connection reset, timeout, DNS hiccup)
 		// are transient enough to be worth another attempt
 		var uerr *url.Error
