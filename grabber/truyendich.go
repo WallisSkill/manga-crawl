@@ -10,6 +10,7 @@ import (
 	"sync"
 
 	"github.com/PuerkitoBio/goquery"
+	"github.com/elboletaire/manga-downloader/browser"
 	"github.com/elboletaire/manga-downloader/http"
 )
 
@@ -39,6 +40,14 @@ var (
 
 // truyenDichBase is the site's origin; a var for the tests
 var truyenDichBase = "https://truyendich.fit"
+
+// truyenDichContentSelector holds a chapter's text; the browser waits for it
+// and novelParagraphs reads from it
+const truyenDichContentSelector = "#original-content-tab"
+
+// truyenDichRender renders a chapter page in a browser and returns its HTML; a
+// var so the test can serve stub HTML without a browser
+var truyenDichRender = browser.GetHTML
 
 func NewTruyenDich(g *Grabber) *TruyenDich {
 	return &TruyenDich{Grabber: g}
@@ -149,7 +158,11 @@ func (d *TruyenDich) FetchChapters() (chapters Filterables, errs []error) {
 func (d *TruyenDich) FetchChapter(f Filterable) (*Chapter, error) {
 	n := strconv.Itoa(int(f.GetNumber()))
 	series := d.seriesURL()
-	body, err := http.GetText(http.RequestParams{URL: series + "/chuong-" + n, Referer: series})
+	// The site's Cloudflare front serves chapter pages only to a real browser
+	// (a plain HTTP client is sent to /forbidden), so render the chapter in one
+	// and read the text from the DOM once #original-content-tab is in. GetHTML
+	// starts a headless browser and reopens a visible one if a check shows.
+	body, err := truyenDichRender(series+"/chuong-"+n, truyenDichContentSelector, 0)
 	if err != nil {
 		return nil, err
 	}
@@ -157,7 +170,7 @@ func (d *TruyenDich) FetchChapter(f Filterable) (*Chapter, error) {
 	if err != nil {
 		return nil, err
 	}
-	text, err := novelParagraphs(doc.Find("#original-content-tab").First())
+	text, err := novelParagraphs(doc.Find(truyenDichContentSelector).First())
 	if err != nil {
 		return nil, err
 	}

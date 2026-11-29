@@ -4,9 +4,11 @@ package grabber
 
 import (
 	"fmt"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"testing"
+	"time"
 )
 
 func TestTruyenDich(t *testing.T) {
@@ -24,7 +26,19 @@ func TestTruyenDich(t *testing.T) {
 	}))
 	old := truyenDichBase
 	truyenDichBase = srv.URL
-	t.Cleanup(func() { srv.Close(); truyenDichBase = old })
+	// FetchChapter renders chapter pages in a browser; stub that with a plain
+	// GET of the test server so the parsing is tested without one
+	oldRender := truyenDichRender
+	truyenDichRender = func(u, _ string, _ time.Duration) (string, error) {
+		resp, err := http.Get(u)
+		if err != nil {
+			return "", err
+		}
+		defer resp.Body.Close()
+		b, err := io.ReadAll(resp.Body)
+		return string(b), err
+	}
+	t.Cleanup(func() { srv.Close(); truyenDichBase = old; truyenDichRender = oldRender })
 
 	d := NewTruyenDich(&Grabber{URL: "https://truyendich.fit/doc-truyen/a-novel/chuong-5", Settings: &Settings{Format: "cbz"}})
 	if ok, _ := d.Test(); !ok {
