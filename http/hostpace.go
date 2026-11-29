@@ -46,7 +46,10 @@ var pacedHosts = map[string]*hostPace{
 	// every chapter is a page load; 12 of 12 answered at this pace
 	// unmeasured: a polite pace for a library that serves one page per chapter
 	"vietnamthuquan.eu":  {interval: time.Second, rateLimitAttempts: 8, rateLimitDelay: 20 * time.Second},
-	"truyendich.fit":     {interval: time.Second, rateLimitAttempts: 8, rateLimitDelay: 20 * time.Second, blockPath: "/forbidden"},
+	// it 307s an over-eager reader to /forbidden (blockPath) rather than
+	// answering 429; a 1s pace tripped it often enough that the 20s backoffs
+	// made a run slow and jerky, so it's spaced at 5s to stay under the gate.
+	"truyendich.fit":     {interval: 5 * time.Second, rateLimitAttempts: 8, rateLimitDelay: 20 * time.Second, blockPath: "/forbidden"},
 	"metruyenchu.com.vn": {interval: time.Second, rateLimitAttempts: 8, rateLimitDelay: 20 * time.Second},
 }
 
