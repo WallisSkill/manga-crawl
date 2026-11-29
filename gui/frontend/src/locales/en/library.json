@@ -66,5 +66,20 @@
     "upToDate": "No new chapters.",
     "showList": "Show the chapter list",
     "needsLink": "This series has no link yet. Paste it here to look for new chapters."
+  },
+  "delete": {
+    "button": "Delete",
+    "series": "Delete series",
+    "seriesAsk": "Delete “{{name}}” and its {{count}} chapters from this device? This can't be undone.",
+    "chapters": "Delete chapters",
+    "pick": "Pick the chapters to delete",
+    "all": "All",
+    "read": "Read ones",
+    "none": "None",
+    "selected": "Delete {{count}}",
+    "ask": "Delete {{count}} chapters from this device? This can't be undone.",
+    "confirm": "Yes, delete",
+    "cancel": "Cancel",
+    "done": "Deleted {{count}} chapters."
   }
 }

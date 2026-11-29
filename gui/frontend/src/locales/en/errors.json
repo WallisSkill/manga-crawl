@@ -25,5 +25,6 @@
   "seriesMissing": "the series isn't in the library any more",
   "sourceUnsupported": "no supported site at this link: {{reason}}",
   "sourceMismatch": "this link is \"{{found}}\", not \"{{series}}\"",
-  "sourceMissing": "this series has no link to update from"
+  "sourceMissing": "this series has no link to update from",
+  "notChapter": "that isn't a chapter of the library"
 }

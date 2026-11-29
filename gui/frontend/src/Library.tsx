@@ -6,7 +6,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Api } from './api';
 import { errorMessage } from './format';
-import { BookIcon, ChevronIcon, FolderIcon, GearIcon, RefreshIcon, Spinner } from './icons';
+import { BookIcon, ChevronIcon, FolderIcon, GearIcon, RefreshIcon, Spinner, TrashIcon } from './icons';
 import { useI18n } from './i18n/react';
 import { PhoneControls, usePhone } from './PhoneReader';
 import type { Library as LibraryData, LibraryChapter, LibrarySeries, LibraryText } from './types';
@@ -223,6 +223,13 @@ export function Library({ api, revision, onShowDownload }: { api: Api; revision:
           onToggleRead={markRead}
           onUpdate={() => api.updateSeries(series.chapters[0].path)}
           onSource={(link) => api.setSeriesSource(series.chapters[0].path, link).then(refresh)}
+          onDeleteSeries={() =>
+            api.deleteSeries(series.chapters[0].path).then(() => {
+              setSeriesName(null);
+              refresh();
+            })
+          }
+          onDeleteChapters={(paths) => api.deleteChapters(paths).finally(refresh)}
           onShowDownload={onShowDownload}
           onOpenFolder={() => {
             const first = series.chapters[0];
@@ -309,6 +316,8 @@ function SeriesView({
   onSource,
   onShowDownload,
   onOpenFolder,
+  onDeleteSeries,
+  onDeleteChapters,
 }: {
   series: LibrarySeries;
   progress?: Progress;
@@ -321,9 +330,18 @@ function SeriesView({
   onSource: (link: string) => Promise<void>;
   onShowDownload: () => void;
   onOpenFolder: () => void;
+  onDeleteSeries: () => Promise<unknown>;
+  /** Deletes the chapters; resolves with how many went */
+  onDeleteChapters: (paths: string[]) => Promise<number>;
 }) {
   const { t } = useI18n();
   const [newestFirst, setNewestFirst] = useState(true);
+  // deleting: the menu, picking chapters, and the question before anything goes
+  const [deleteMenu, setDeleteMenu] = useState(false);
+  const [picking, setPicking] = useState(false);
+  const [picked, setPicked] = useState<Set<string>>(() => new Set());
+  const [asking, setAsking] = useState<'series' | 'chapters' | null>(null);
+  const [deleting, setDeleting] = useState(false);
   const [settings, setSettings] = useState(false);
   const [link, setLink] = useState(series.source);
   const [busy, setBusy] = useState<'update' | 'source' | ''>('');
@@ -354,6 +372,51 @@ function SeriesView({
       .catch(fail)
       .finally(() => setBusy(''));
   };
+  const stopPicking = () => {
+    setPicking(false);
+    setPicked(new Set());
+    setAsking(null);
+  };
+  const togglePicked = (path: string) =>
+    setPicked((p) => {
+      const next = new Set(p);
+      if (next.has(path)) next.delete(path);
+      else next.add(path);
+      return next;
+    });
+  const confirmDelete = () => {
+    setDeleting(true);
+    setResult(null);
+    if (asking === 'series') {
+      // the library leaves the series once it's gone
+      onDeleteSeries().catch((e: unknown) => {
+        fail(e);
+        setDeleting(false);
+        setAsking(null);
+      });
+      return;
+    }
+    onDeleteChapters([...picked])
+      .then((count) => {
+        stopPicking();
+        setResult({ text: t('library.delete.done', { count }) });
+      })
+      .catch((e: unknown) => {
+        fail(e);
+        setAsking(null);
+      })
+      .finally(() => setDeleting(false));
+  };
+  const confirmButtons = (
+    <div>
+      <button type="button" className="btn danger" disabled={deleting} onClick={confirmDelete}>
+        {deleting ? <Spinner /> : <TrashIcon />} {t('library.delete.confirm')}
+      </button>
+      <button type="button" className="btn ghost" disabled={deleting} onClick={() => setAsking(null)}>
+        {t('library.delete.cancel')}
+      </button>
+    </div>
+  );
   const chapters = newestFirst ? [...series.chapters].reverse() : series.chapters;
   const current = progress ? series.chapters.find((c) => c.path === progress.chapter) : undefined;
 
@@ -383,7 +446,43 @@ function SeriesView({
             <button type="button" className="btn ghost" onClick={() => setNewestFirst((v) => !v)}>
               {newestFirst ? t('library.sort.newest') : t('library.sort.oldest')}
             </button>
+            <button
+              type="button"
+              className="btn danger-outline"
+              aria-expanded={deleteMenu}
+              disabled={deleting}
+              onClick={() => {
+                setDeleteMenu((v) => !v);
+                setAsking(null);
+              }}
+            >
+              <TrashIcon /> <span className="btn-label">{t('library.delete.button')}</span>
+            </button>
           </div>
+          {deleteMenu && !picking && (
+            <div className="library-delete-menu">
+              <button
+                type="button"
+                className="btn"
+                onClick={() => {
+                  setDeleteMenu(false);
+                  setPicking(true);
+                }}
+              >
+                {t('library.delete.chapters')}
+              </button>
+              <button
+                type="button"
+                className="btn danger-outline"
+                onClick={() => {
+                  setDeleteMenu(false);
+                  setAsking('series');
+                }}
+              >
+                {t('library.delete.series')}
+              </button>
+            </div>
+          )}
         </div>
       </div>
       {settings && (
@@ -421,15 +520,74 @@ function SeriesView({
           )}
         </p>
       )}
-      <ul className="library-chapters">
+      {asking === 'series' && (
+        <div
+          className="library-confirm"
+          role="alertdialog"
+          aria-label={t('library.delete.series')}
+          ref={(el) => el?.scrollIntoView({ block: 'nearest' })}
+        >
+          <p>{t('library.delete.seriesAsk', { name: series.name, count: series.chapters.length })}</p>
+          {confirmButtons}
+        </div>
+      )}
+      {picking && (
+        <div className="library-pick">
+          {asking === 'chapters' ? (
+            <div className="library-confirm" role="alertdialog" aria-label={t('library.delete.chapters')}>
+              <p>{t('library.delete.ask', { count: picked.size })}</p>
+              {confirmButtons}
+            </div>
+          ) : (
+            <span className="library-pick-hint">{t('library.delete.pick')}</span>
+          )}
+          <div hidden={asking === 'chapters'}>
+            <button type="button" className="btn small" onClick={() => setPicked(new Set(series.chapters.map((c) => c.path)))}>
+              {t('library.delete.all')}
+            </button>
+            <button
+              type="button"
+              className="btn small"
+              onClick={() => setPicked(new Set(series.chapters.filter((c) => read[fileOf(c.path)]).map((c) => c.path)))}
+            >
+              {t('library.delete.read')}
+            </button>
+            <button type="button" className="btn small" onClick={() => setPicked(new Set())}>
+              {t('library.delete.none')}
+            </button>
+            <button
+              type="button"
+              className="btn small danger"
+              disabled={picked.size === 0 || deleting}
+              onClick={() => setAsking('chapters')}
+            >
+              <TrashIcon size={14} /> {t('library.delete.selected', { count: picked.size })}
+            </button>
+            <button type="button" className="btn small ghost" disabled={deleting} onClick={stopPicking}>
+              {t('library.delete.cancel')}
+            </button>
+          </div>
+        </div>
+      )}
+      <ul className={`library-chapters${picking ? ' picking' : ''}`}>
         {chapters.map((c) => (
-          <li key={c.path} className={`${read[fileOf(c.path)] ? 'read' : ''}${current?.path === c.path ? ' current' : ''}`}>
-            <button type="button" className="library-chapter" disabled={!c.readable} onClick={() => onRead(c)}>
+          <li
+            key={c.path}
+            className={`${read[fileOf(c.path)] ? 'read' : ''}${current?.path === c.path ? ' current' : ''}${picked.has(c.path) ? ' picked' : ''}`}
+          >
+            <button
+              type="button"
+              className="library-chapter"
+              disabled={!picking && !c.readable}
+              aria-pressed={picking ? picked.has(c.path) : undefined}
+              onClick={() => (picking ? togglePicked(c.path) : onRead(c))}
+            >
+              {picking && <input type="checkbox" tabIndex={-1} readOnly checked={picked.has(c.path)} aria-hidden="true" />}
               <span className="library-chapter-name">{shortName(c.name, series.name)}</span>
               {!c.readable && <span className="library-chapter-tag">{t('library.unreadable')}</span>}
               {current?.path === c.path && <span className="library-chapter-tag accent">{t('library.reading')}</span>}
             </button>
-            {c.readable && (
+            {c.readable && !picking && (
               <button
                 type="button"
                 className="btn ghost small"

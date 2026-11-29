@@ -1359,6 +1359,12 @@ export function createMockApi(setup: Scenario | Partial<MockSetup> = 'empty'): A
       return 2;
     },
     async setSeriesSource() {},
+    async deleteChapters(chapters) {
+      return chapters.length;
+    },
+    async deleteSeries() {
+      return 3;
+    },
     onLibrary: () => () => {},
     async libraryClose() {},
     async openSeriesFolder() {},

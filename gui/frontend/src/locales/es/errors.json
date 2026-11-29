@@ -25,5 +25,6 @@
   "seriesMissing": "la serie ya no está en la biblioteca",
   "sourceUnsupported": "ningún sitio compatible en este enlace: {{reason}}",
   "sourceMismatch": "este enlace es «{{found}}», no «{{series}}»",
-  "sourceMissing": "esta serie no tiene enlace desde el que actualizarse"
+  "sourceMissing": "esta serie no tiene enlace desde el que actualizarse",
+  "notChapter": "no es un capítulo de la biblioteca"
 }

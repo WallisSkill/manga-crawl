@@ -66,5 +66,20 @@
     "upToDate": "No hi ha capítols nous.",
     "showList": "Mostra la llista de capítols",
     "needsLink": "Aquesta sèrie encara no té enllaç. Enganxa'l aquí per buscar capítols nous."
+  },
+  "delete": {
+    "button": "Esborra",
+    "series": "Esborra la sèrie",
+    "seriesAsk": "Vols esborrar «{{name}}» i els seus {{count}} capítols d'aquest dispositiu? No es pot desfer.",
+    "chapters": "Esborra capítols",
+    "pick": "Tria els capítols que vols esborrar",
+    "all": "Tots",
+    "read": "Els llegits",
+    "none": "Cap",
+    "selected": "Esborra'n {{count}}",
+    "ask": "Vols esborrar {{count}} capítols d'aquest dispositiu? No es pot desfer.",
+    "confirm": "Sí, esborra",
+    "cancel": "Cancel·la",
+    "done": "{{count}} capítols esborrats."
   }
 }

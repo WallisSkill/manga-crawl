@@ -14,6 +14,10 @@ export function Clear():Promise<void>;
 
 export function ClearLog():Promise<void>;
 
+export function DeleteChapters(arg1:Array<string>):Promise<number>;
+
+export function DeleteSeries(arg1:string):Promise<number>;
+
 export function DismissBrowserAlert():Promise<void>;
 
 export function Library():Promise<main.LibraryDTO>;

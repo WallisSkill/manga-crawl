@@ -72,6 +72,10 @@ export interface Api {
   updateSeries(first: string): Promise<number>;
   /** Sets the link a library series is updated from; rejects unless the site's title is its name */
   setSeriesSource(first: string, link: string): Promise<void>;
+  /** Deletes chapters of the library, by their paths; resolves with how many went */
+  deleteChapters(chapters: string[]): Promise<number>;
+  /** Deletes a library series with its cover and link; resolves with how many chapters went */
+  deleteSeries(first: string): Promise<number>;
   /** A novel's file as plain text */
   libraryText(chapter: string): Promise<LibraryText[]>;
   /** Lets go of the chapters the reader opened, so their files can be moved */
@@ -159,6 +163,8 @@ export function createWailsApi(): Api {
     libraryPages: (chapter) => app.LibraryPages(chapter),
     updateSeries: (first) => app.UpdateSeries(first),
     setSeriesSource: (first, link) => app.SetSeriesSource(first, link),
+    deleteChapters: (chapters) => app.DeleteChapters(chapters),
+    deleteSeries: (first) => app.DeleteSeries(first),
     libraryText: (chapter) => app.LibraryText(chapter) as unknown as Promise<LibraryText[]>,
     libraryClose: () => app.LibraryClose(),
     openSeriesFolder: (chapter) => app.OpenSeriesFolder(chapter),

@@ -25,5 +25,6 @@
   "seriesMissing": "このシリーズはもうライブラリにありません",
   "sourceUnsupported": "このリンクは対応サイトではありません：{{reason}}",
   "sourceMismatch": "このリンクは「{{found}}」で、「{{series}}」ではありません",
-  "sourceMissing": "このシリーズには更新元のリンクがありません"
+  "sourceMissing": "このシリーズには更新元のリンクがありません",
+  "notChapter": "ライブラリの章ではありません"
 }

@@ -66,5 +66,20 @@
     "upToDate": "No hay capítulos nuevos.",
     "showList": "Ver la lista de capítulos",
     "needsLink": "Esta serie aún no tiene enlace. Pégalo aquí para buscar capítulos nuevos."
+  },
+  "delete": {
+    "button": "Borrar",
+    "series": "Borrar serie",
+    "seriesAsk": "¿Borrar «{{name}}» y sus {{count}} capítulos de este dispositivo? No se puede deshacer.",
+    "chapters": "Borrar capítulos",
+    "pick": "Elige los capítulos que borrar",
+    "all": "Todos",
+    "read": "Los leídos",
+    "none": "Ninguno",
+    "selected": "Borrar {{count}}",
+    "ask": "¿Borrar {{count}} capítulos de este dispositivo? No se puede deshacer.",
+    "confirm": "Sí, borrar",
+    "cancel": "Cancelar",
+    "done": "{{count}} capítulos borrados."
   }
 }

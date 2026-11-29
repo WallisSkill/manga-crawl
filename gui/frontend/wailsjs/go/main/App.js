@@ -26,6 +26,14 @@ export function ClearLog() {
   return window['go']['main']['App']['ClearLog']();
 }
 
+export function DeleteChapters(arg1) {
+  return window['go']['main']['App']['DeleteChapters'](arg1);
+}
+
+export function DeleteSeries(arg1) {
+  return window['go']['main']['App']['DeleteSeries'](arg1);
+}
+
 export function DismissBrowserAlert() {
   return window['go']['main']['App']['DismissBrowserAlert']();
 }

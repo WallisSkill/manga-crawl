@@ -3641,3 +3641,79 @@ a.version:hover {
     justify-content: center;
   }
 }
+
+/* ---------- deleting from the library ---------- */
+
+.btn.danger {
+  background: var(--danger);
+  border-color: var(--danger);
+  color: #fff;
+}
+.btn.danger:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--danger) 85%, #000);
+}
+.library-delete-menu {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+.library-confirm,
+.library-pick {
+  display: grid;
+  gap: 10px;
+  margin-bottom: 14px;
+  padding: 12px 14px;
+  border: 1px solid color-mix(in srgb, var(--danger) 45%, var(--border));
+  border-radius: var(--radius);
+  background: var(--danger-soft);
+}
+.library-pick {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--surface);
+}
+.library-confirm p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.library-confirm > div,
+.library-pick > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.library-pick-hint {
+  font-weight: 600;
+}
+.library-chapter input[type='checkbox'] {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--danger);
+  pointer-events: none;
+}
+.library-chapters li.picked {
+  background: var(--danger-soft);
+}
+@media (max-width: 720px) {
+  .library-delete-menu {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .library-confirm > div .btn {
+    flex: 1;
+    justify-content: center;
+  }
+}
+.library-pick .library-confirm {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.library-pick > div[hidden] {
+  display: none;
+}
