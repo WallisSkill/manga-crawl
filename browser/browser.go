@@ -108,6 +108,30 @@ func statusFromResponse(resp *network.EventResponseReceived, main cdp.FrameID) *
 	return &StatusError{URL: resp.Response.URL, Code: code, RetryAfter: retryAfter}
 }
 
+// RestartPageError is a load the site sent to a page declared with
+// RestartOnPage (its "slow down" page): it's retried in a new browser after
+// Delay.
+type RestartPageError struct {
+	URL   string
+	Delay time.Duration
+}
+
+func (e *RestartPageError) Error() string {
+	return fmt.Sprintf("%s sent the browser to %s", hostOf(e.URL), e.URL)
+}
+
+// restartFromResponse returns a RestartPageError for a main document at a page
+// declared with RestartOnPage, nil otherwise
+func restartFromResponse(resp *network.EventResponseReceived, main cdp.FrameID) *RestartPageError {
+	if resp.Type != network.ResourceTypeDocument || resp.FrameID != main {
+		return nil
+	}
+	if delay, ok := restartPageOf(resp.Response.URL); ok {
+		return &RestartPageError{URL: resp.Response.URL, Delay: delay}
+	}
+	return nil
+}
+
 // challengeError is returned when the wait selector never shows up, which
 // almost always means the page sits behind a challenge (e.g. cloudflare) that
 // a headless browser can't pass.
@@ -647,7 +671,9 @@ func render(ctx context.Context, h hooks, url, waitSelector, init string, afterW
 	// cancel at once on a 429/5xx document, not after the selector times out
 	rctx, stop := context.WithCancel(ctx)
 	defer stop()
+	// and on a page declared with RestartOnPage (a "slow down" page)
 	var bad atomic.Pointer[StatusError]
+	var cooled atomic.Pointer[RestartPageError]
 	var main cdp.FrameID
 	if c := chromedp.FromContext(ctx); c != nil && c.Target != nil {
 		main = cdp.FrameID(c.Target.TargetID)
@@ -657,6 +683,9 @@ func render(ctx context.Context, h hooks, url, waitSelector, init string, afterW
 			NetLog(resp.Response.URL, int(resp.Response.Status), resp.Response.MimeType)
 		}
 		if e := statusFromResponse(&resp, main); e != nil && bad.CompareAndSwap(nil, e) {
+			stop()
+		}
+		if e := restartFromResponse(&resp, main); e != nil && cooled.CompareAndSwap(nil, e) {
 			stop()
 		}
 	})
@@ -702,6 +731,9 @@ func render(ctx context.Context, h hooks, url, waitSelector, init string, afterW
 
 	if err := chromedp.Do(rctx, actions...); err != nil {
 		if e := bad.Load(); e != nil {
+			return "", e
+		}
+		if e := cooled.Load(); e != nil {
 			return "", e
 		}
 		return "", renderError(ctx, err, url, waitSelector, matched)

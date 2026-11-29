@@ -50,14 +50,26 @@ const truyenDichContentSelector = "#original-content-tab"
 // var so the test can serve stub HTML without a browser
 var truyenDichRender = browser.GetHTML
 
-// truyenDichTimeout bounds a chapter render. The site's /cooldown ("đi quá
-// nhanh") page counts down and then redirects back to the chapter; a timeout
-// over its usual 2-minute wait rides it out in the headless browser.
-const truyenDichTimeout = 150 * time.Second
+// truyenDichTimeout bounds a chapter render
+const truyenDichTimeout = 60 * time.Second
+
+// truyenDichCooldownDelay is the wait before a chapter sent to the site's
+// /cooldown ("đi quá nhanh") page is tried again. Its countdown is per browser
+// session, so instead of waiting it out the browser is closed and the chapter
+// retried in a new one.
+const truyenDichCooldownDelay = time.Second
+
+// The site fails a headless browser's Turnstile, so it loads in a real window
+// kept off the screen (nothing pops up), and its /cooldown page restarts the
+// browser.
+func init() {
+	browser.OffscreenWindow("truyendich.fit")
+	browser.RestartOnPage("truyendich.fit", truyenDichCooldownDelay, "/cooldown")
+}
 
 // truyenDich chapters are spaced by this interval, shared across the download's
 // goroutines, so a run stays under the /cooldown rate trigger. When one still
-// fires, truyenDichTimeout waits it out.
+// fires, the chapter is retried in a new browser (RestartOnPage).
 var (
 	truyenDichInterval = 4 * time.Second
 	truyenDichMu       sync.Mutex
@@ -191,8 +203,8 @@ func (d *TruyenDich) FetchChapter(f Filterable) (*Chapter, error) {
 	// The site's Cloudflare front serves chapter pages only to a real browser
 	// (a plain HTTP client is sent to /forbidden), so render the chapter in one
 	// and read the text from the DOM once #original-content-tab is in. GetHTML
-	// starts a headless browser and reopens a visible one if a check shows.
-	// Pace the renders and allow time to ride out the /cooldown page.
+	// runs in a window kept off the screen (see init). Pace the renders; a
+	// /cooldown page restarts the browser and retries.
 	truyenDichPace()
 	body, err := truyenDichRender(series+"/chuong-"+n, truyenDichContentSelector, truyenDichTimeout)
 	if err != nil {

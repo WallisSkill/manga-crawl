@@ -5,6 +5,7 @@ package browser
 import (
 	"context"
 	"fmt"
+	"net/url"
 	"path/filepath"
 	"strings"
 	"sync"
@@ -28,7 +29,67 @@ var (
 	needed = map[string]bool{}
 	// restart holds the hosts declared with RestartOnRateLimit
 	restart = map[string]bool{}
+	// restartPages holds the pages declared with RestartOnPage, by host
+	restartPages = map[string]restartPage{}
+	// hidden holds the hosts declared with OffscreenWindow
+	hidden = map[string]bool{}
 )
+
+// OffscreenWindow declares that host (and its subdomains) fails a headless
+// browser's check (e.g. a Turnstile it never passes) but needs no user: its
+// pages load in a real browser window kept off the screen, so nothing pops up.
+// The user's choice of a visible browser (SetVisible) shows it on screen.
+func OffscreenWindow(host string) {
+	hostsMu.Lock()
+	defer hostsMu.Unlock()
+	hidden[normalHost(host)] = true
+}
+
+// offscreenWindow reports whether host was declared with OffscreenWindow
+func offscreenWindow(host string) bool {
+	hostsMu.Lock()
+	defer hostsMu.Unlock()
+	return matchHost(hidden, normalHost(host))
+}
+
+// restartPage is a host's RestartOnPage declaration
+type restartPage struct {
+	paths []string
+	delay time.Duration
+}
+
+// RestartOnPage declares that when host (or a subdomain) sends the browser to
+// a page whose path starts with one of paths (a rate limiter's "slow down"
+// page, such as /cooldown), the load is dropped at once: the browser is closed,
+// and after delay the page is tried again in a new one.
+func RestartOnPage(host string, delay time.Duration, paths ...string) {
+	hostsMu.Lock()
+	defer hostsMu.Unlock()
+	restartPages[normalHost(host)] = restartPage{paths: paths, delay: delay}
+}
+
+// restartPageOf reports whether rawURL is a page declared with RestartOnPage,
+// and the delay before trying again
+func restartPageOf(rawURL string) (time.Duration, bool) {
+	u, err := url.Parse(rawURL)
+	if err != nil {
+		return 0, false
+	}
+	host := normalHost(u.Hostname())
+	hostsMu.Lock()
+	defer hostsMu.Unlock()
+	for h, p := range restartPages {
+		if host != h && !strings.HasSuffix(host, "."+h) {
+			continue
+		}
+		for _, path := range p.paths {
+			if strings.HasPrefix(u.Path, path) {
+				return p.delay, true
+			}
+		}
+	}
+	return 0, false
+}
 
 // RequireVisible declares that host (and its subdomains) never passes a
 // headless browser, e.g. it serves a captcha of its own to it, so its pages

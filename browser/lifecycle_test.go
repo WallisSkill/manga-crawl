@@ -19,6 +19,7 @@ import (
 type fakeBrowser struct {
 	mu        sync.Mutex
 	launched  []bool // headed, per launch
+	offscreen []bool // offscreen, per launch
 	closed    int
 	instances []*instance
 	cancels   []context.CancelFunc
@@ -32,7 +33,7 @@ type fakeBrowser struct {
 	fronts int
 }
 
-func (f *fakeBrowser) launch(abort context.Context, headed bool) (*instance, error) {
+func (f *fakeBrowser) launch(abort context.Context, headed, offscreen bool) (*instance, error) {
 	if f.slow != nil {
 		close(f.slow)
 		// a browser that takes long to start: only abort ends it
@@ -50,10 +51,11 @@ func (f *fakeBrowser) launch(abort context.Context, headed bool) (*instance, err
 		return nil, err
 	}
 	f.launched = append(f.launched, headed)
+	f.offscreen = append(f.offscreen, offscreen)
 	ctx, cancel := context.WithCancel(context.Background())
 	var once sync.Once
-	i := &instance{ctx: ctx, lost: ctx, headed: headed, name: "Fakefox"}
-	if headed {
+	i := &instance{ctx: ctx, lost: ctx, headed: headed, offscreen: headed && offscreen, name: "Fakefox"}
+	if headed && !offscreen {
 		i.front = func() {
 			f.mu.Lock()
 			f.fronts++
@@ -258,6 +260,40 @@ func TestChallengeEscalatesToVisibleAndIsRemembered(t *testing.T) {
 	}
 	if got := f.launched; len(got) != 3 || !got[2] {
 		t.Errorf("launches (headed) = %v, want a visible one after the failure", got)
+	}
+}
+
+func TestOffscreenWindowHost(t *testing.T) {
+	f, notices := withFake(t)
+	var got []Attention
+	SetAttentionHandler(func(a Attention) { got = append(got, a) })
+	OffscreenWindow("example.com")
+	defer func() { hostsMu.Lock(); delete(hidden, "example.com"); hostsMu.Unlock() }()
+
+	// a slow page raises no "browser needs you" alert for a window nobody sees
+	waitNoticeAfter = time.Millisecond
+	defer func() { waitNoticeAfter = 10 * time.Second }()
+	if err := run(func(context.Context, hooks) error { time.Sleep(20 * time.Millisecond); return nil }); err != nil {
+		t.Fatal(err)
+	}
+	if len(f.launched) != 1 || !f.launched[0] || !f.offscreen[0] {
+		t.Errorf("launches (headed, offscreen) = %v, %v; want one window off screen", f.launched, f.offscreen)
+	}
+	if len(got) != 0 || f.frontCount() != 0 {
+		t.Errorf("attention %v, %d fronts; want none for an off screen window", got, f.frontCount())
+	}
+	if !hasNotice(notices(), "starting it in a hidden window") {
+		t.Errorf("no notice about the hidden window: %q", notices())
+	}
+
+	// the user's choice of a visible browser shows it on screen
+	Close()
+	SetVisible(true)
+	if err := run(ok); err != nil {
+		t.Fatal(err)
+	}
+	if len(f.launched) != 2 || !f.launched[1] || f.offscreen[1] {
+		t.Errorf("launches (headed, offscreen) = %v, %v; want an on screen window with SetVisible(true)", f.launched, f.offscreen)
 	}
 }
 
@@ -534,6 +570,23 @@ func TestVisibleRetryRunsTheInitScriptAgain(t *testing.T) {
 	}
 }
 
+func TestRestartPageOf(t *testing.T) {
+	RestartOnPage("cool.test", time.Second, "/cooldown")
+	defer func() { hostsMu.Lock(); delete(restartPages, "cool.test"); hostsMu.Unlock() }()
+	for raw, want := range map[string]bool{
+		"https://cool.test/cooldown":            true,
+		"https://www.cool.test/cooldown?next=x": true,
+		"https://a.cool.test/cooldown/":         true,
+		"https://cool.test/doc-truyen/x":        false,
+		"https://other.test/cooldown":           false,
+	} {
+		d, ok := restartPageOf(raw)
+		if ok != want || (ok && d != time.Second) {
+			t.Errorf("restartPageOf(%q) = %v, %v; want %v", raw, d, ok, want)
+		}
+	}
+}
+
 func TestRetryStatus(t *testing.T) {
 	var waits []time.Duration
 	old := waitFor
@@ -604,6 +657,30 @@ func TestRetryStatus(t *testing.T) {
 	boom := errors.New("boom")
 	if err := retryStatus(context.Background(), "x.test", func() error { calls++; return boom }); err != boom || calls != 1 {
 		t.Errorf("other errors must not retry: %v after %d calls", err, calls)
+	}
+
+	// a RestartOnPage page closes the browser and retries after its delay
+	waits, calls, closed = nil, 0, 0
+	err = retryStatus(context.Background(), "x.test", func() error {
+		calls++
+		inst = &instance{close: func() { closed++ }}
+		if calls < 3 {
+			return &RestartPageError{URL: "https://x.test/cooldown", Delay: time.Second}
+		}
+		return nil
+	})
+	if err != nil || calls != 3 || closed != 2 || len(waits) != 2 || waits[0] != time.Second {
+		t.Fatalf("restart page: %v after %d calls, %d closes, waits %v; want success after 3, 2 closes, 1s waits", err, calls, closed, waits)
+	}
+	inst = nil
+	calls = 0
+	err = retryStatus(context.Background(), "x.test", func() error {
+		calls++
+		return &RestartPageError{URL: "https://x.test/cooldown", Delay: time.Second}
+	})
+	var pe *RestartPageError
+	if !errors.As(err, &pe) || calls != restartPageRetries+1 {
+		t.Errorf("persistent restart page: %v after %d calls, want a RestartPageError after %d", err, calls, restartPageRetries+1)
 	}
 
 	waitFor = func(context.Context, time.Duration) bool { return false }

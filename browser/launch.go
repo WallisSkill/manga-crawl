@@ -23,7 +23,7 @@ const closeTimeout = 5 * time.Second
 
 // launchChrome starts a Chrome-like browser and its first tab. If abort ends
 // first, the half-started browser is killed and ErrClosed returned.
-func launchChrome(abort context.Context, headed bool) (*instance, error) {
+func launchChrome(abort context.Context, headed, offscreen bool) (*instance, error) {
 	execPath, err := findBrowser(systemHost())
 	if err != nil {
 		return nil, err
@@ -35,6 +35,11 @@ func launchChrome(abort context.Context, headed bool) (*instance, error) {
 		// not minimized: when visible it's because a challenge needs to be seen
 		// (and possibly solved) by the user
 		opts = append(opts, chromedp.Flag("headless", false))
+		if offscreen {
+			// a real window passes checks a headless browser fails, but this
+			// one is kept where the user doesn't see it
+			opts = append(opts, chromedp.WindowSize(1280, 900), chromedp.Flag("window-position", "-32000,-32000"))
+		}
 	}
 	// reduce automation fingerprint: this flag adds navigator.webdriver etc.
 	opts = append(opts, chromedp.Flag("disable-blink-features", "AutomationControlled"))
@@ -119,15 +124,16 @@ func launchChrome(abort context.Context, headed bool) (*instance, error) {
 
 	var once sync.Once
 	var front func()
-	if headed {
+	if headed && !offscreen {
 		front = func() { bringToFront(browserCtx) }
 	}
 	return &instance{
-		ctx:    browserCtx,
-		lost:   lost,
-		headed: headed,
-		name:   browserName(execPath),
-		front:  front,
+		ctx:       browserCtx,
+		lost:      lost,
+		headed:    headed,
+		offscreen: headed && offscreen,
+		name:      browserName(execPath),
+		front:     front,
 		close: func() {
 			once.Do(func() {
 				// graceful first (Cancel waits for the process to exit, up

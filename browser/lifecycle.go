@@ -22,6 +22,9 @@ type instance struct {
 	lost context.Context
 	// headed tells a visible window from a headless browser
 	headed bool
+	// offscreen is a window kept off the screen (OffscreenWindow), where
+	// the user never sees it
+	offscreen bool
 	// name is the browser's name for the user ("Brave"), "" when unknown
 	name string
 	// front brings the window to the front, best effort; nil when headless
@@ -108,25 +111,32 @@ var lockHook func()
 // Callers must hold mu.
 func start(abort context.Context, host string) error {
 	auto := NeedsVisible(host)
+	// a window kept off screen, unless the user asked to see the browser
+	offscreen := offscreenWindow(host) && !visible.Load()
 	if inst != nil {
 		switch {
 		case inst.lost.Err() != nil:
 			notice.Warn("The browser closed unexpectedly (its window was closed, or it crashed); starting a new one.")
 		case auto && !inst.headed:
 			// left by another site: this one needs a window
+		case offscreen && !inst.headed:
+			// a headless browser left by another site fails this one's check
 		default:
 			return nil
 		}
 		teardown()
 	}
 
-	headed := visible.Load() || auto
-	if headed {
+	headed := visible.Load() || auto || offscreen
+	switch {
+	case offscreen:
+		notice.Info("%s needs a real browser: starting it in a hidden window (this can take a few seconds)...", host)
+	case headed:
 		notice.Info("%s needs a real browser: starting it with a visible window (this can take a few seconds)...", host)
-	} else {
+	default:
 		notice.Info("%s needs a real browser: starting it in the background (this can take a few seconds)...", host)
 	}
-	i, err := launch(abort, headed)
+	i, err := launch(abort, headed, offscreen)
 	if err != nil {
 		return err
 	}
@@ -274,30 +284,45 @@ var (
 	}
 )
 
+// restartPageRetries is how many times a load sent to a RestartOnPage page is
+// tried again in a new browser. A var for the tests.
+var restartPageRetries = 5
+
 // retryStatus runs do, retrying a *StatusError up to statusRetries times in
-// the same browser, or a fresh one for a RestartOnRateLimit host.
-// Callers must hold mu.
+// the same browser, or a fresh one for a RestartOnRateLimit host, and a
+// *RestartPageError up to restartPageRetries times in a fresh browser after
+// its delay. Callers must hold mu.
 func retryStatus(abort context.Context, host string, do func() error) error {
 	err := do()
 	restart := restartsOnRateLimit(host)
-	for range statusRetries {
+	statuses, pages := 0, 0
+	for {
 		var se *StatusError
-		if !errors.As(err, &se) {
-			break
-		}
-		wait := max(min(se.RetryAfter, statusMaxDelay), statusMinDelay)
-		if restart {
+		var pe *RestartPageError
+		var wait time.Duration
+		switch {
+		case errors.As(err, &pe) && pages < restartPageRetries:
+			pages++
+			wait = pe.Delay
 			teardown()
-			notice.Warn("%s answered HTTP %d: waiting %s, then trying again in a new browser", host, se.Code, wait.Round(time.Second))
-		} else {
-			notice.Warn("%s answered HTTP %d: waiting %s before trying again", host, se.Code, wait.Round(time.Second))
+			notice.Warn("%s sent the browser to its cooldown page: closing it, then trying again in a new one in %s", host, wait)
+		case errors.As(err, &se) && statuses < statusRetries:
+			statuses++
+			wait = max(min(se.RetryAfter, statusMaxDelay), statusMinDelay)
+			if restart {
+				teardown()
+				notice.Warn("%s answered HTTP %d: waiting %s, then trying again in a new browser", host, se.Code, wait.Round(time.Second))
+			} else {
+				notice.Warn("%s answered HTTP %d: waiting %s before trying again", host, se.Code, wait.Round(time.Second))
+			}
+		default:
+			return err
 		}
 		if !waitFor(abort, wait) {
 			return ErrClosed
 		}
 		err = do()
 	}
-	return err
 }
 
 // attempt is a single run of op, bounded by timeout (zero picks the default
@@ -339,7 +364,7 @@ func attempt(host, pageURL string, timeout time.Duration, abort context.Context,
 	// a site that needs the window may wait for the user in one opened for
 	// another reason (the user's choice, another site) too
 	raise := func() {}
-	if b.headed && (b.needsUser || NeedsVisible(host)) {
+	if b.headed && !b.offscreen && (b.needsUser || NeedsVisible(host)) {
 		raise = al.raise
 	}
 	if b.greet {
@@ -353,7 +378,7 @@ func attempt(host, pageURL string, timeout time.Duration, abort context.Context,
 		al.end()
 	}
 	defer stopWaiting()
-	go reportWaiting(waiting, host, b.headed, waitNoticeAfter, waitNoticeEvery, raise)
+	go reportWaiting(waiting, host, b.headed && !b.offscreen, waitNoticeAfter, waitNoticeEvery, raise)
 
 	err := op(ctx, hooks{
 		rearm:     func(d time.Duration) { timer.Reset(d) },
